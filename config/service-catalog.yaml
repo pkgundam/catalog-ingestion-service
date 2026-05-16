@@ -1,0 +1,4 @@
+# PRD-12 service catalog — single source of truth.
+# Placeholder: T-001 (or whichever task lands the ServiceCatalog loader) replaces this
+# with the validated schema. Loader fails fast on startup if the file is invalid.
+services: []

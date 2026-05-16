@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!-- Add suppression entries here when a CVE is confirmed not applicable.
+         Each entry must include a notes field explaining why the suppression is justified. -->
+</suppressions>
