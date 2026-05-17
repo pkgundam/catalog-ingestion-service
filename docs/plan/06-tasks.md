@@ -191,6 +191,7 @@ End-to-end supplier feature: Flyway migration, JPA entity, repository, service, 
 ---
 
 ## T-008a: Mapping + MappingVersion entities, repos, basic CRUD
+**Status:** ✅ completed — PR #16 merged 2026-05-17 (commit `8b70010`) by pkgundam · started 20:32 UTC, ended 20:47 UTC (15m)
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-007
@@ -212,10 +213,10 @@ First slice of the mapping aggregate: schema, entities, repositories, and read/c
 - Preview endpoint (T-009).
 
 **Acceptance criteria:**
-- [ ] `POST /mappings` creates mapping with v1 active and returns full record.
-- [ ] Malformed JSON in `spec` returns 400 from Jackson; well-formed but semantically wrong specs still save (validation is T-008b's job).
-- [ ] `GET /mappings/{id}` returns mapping with its version list.
-- [ ] Partial unique index prevents inserting two active versions for one mapping (enforced at DB level even though API surface can't yet trigger it).
+- [x] `POST /mappings` creates mapping with v1 active and returns full record.
+- [x] Malformed JSON in `spec` returns 400 from Jackson; well-formed but semantically wrong specs still save (validation is T-008b's job).
+- [x] `GET /mappings/{id}` returns mapping with its version list.
+- [x] Partial unique index prevents inserting two active versions for one mapping (enforced at DB level even though API surface can't yet trigger it).
 
 ---
 
