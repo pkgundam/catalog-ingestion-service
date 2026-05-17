@@ -42,6 +42,7 @@ dependencies {
 	implementation("net.logstash.logback:logstash-logback-encoder:7.4")
 	implementation("org.apache.commons:commons-csv:1.11.0")
 	implementation("io.micrometer:micrometer-registry-prometheus")
+	implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
 
 	errorprone("com.google.errorprone:error_prone_core:2.31.0")
 
@@ -72,6 +73,13 @@ tasks.processResources {
 		filter<org.apache.tools.ant.filters.ReplaceTokens>(
 			"tokens" to mapOf("project.version" to project.version.toString())
 		)
+	}
+	// PRD-12 service catalog lives at repo-root `config/service-catalog.yaml`
+	// (per AGENTS.md "single source of truth"). Bundle it onto the classpath at
+	// the jar root so ServiceCatalog can load `classpath:service-catalog.yaml`
+	// without a duplicate copy under src/main/resources.
+	from("$rootDir/config") {
+		include("service-catalog.yaml")
 	}
 }
 

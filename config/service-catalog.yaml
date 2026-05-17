@@ -1,4 +1,34 @@
 # PRD-12 service catalog — single source of truth.
-# Placeholder: T-001 (or whichever task lands the ServiceCatalog loader) replaces this
-# with the validated schema. Loader fails fast on startup if the file is invalid.
-services: []
+# AI-SRE uses this to map a `service` value (from an alert, log, or trigger
+# payload) to the owning repo, team, Slack channel, Jira project, Azure
+# resources, and allowed agent actions. The loader fails application startup
+# with an IllegalStateException if any required field is missing.
+services:
+  catalog-ingestion-service:
+    displayName: "Retail Product Catalog Ingestion Service"
+    domain: "merchandising"
+    environment: "demo"
+    repo: "github.com/pkgundam/catalog-ingestion-service"
+    defaultBranch: "main"
+    team: "merchandising-platform"
+    slackChannel: "#ai-sre-demo"
+    jiraProject: "MERCH"
+    owners:
+      - "merch-platform-owner@example.com"
+    azure:
+      resourceGroup: "rg-ai-sre-sdlc-demo"
+      aksCluster: "aks-ai-sre-sdlc-demo"
+      namespace: "merchandising"
+      appInsightsName: "appi-catalog-ingestion-demo"
+      logAnalyticsWorkspace: "law-ai-sre-sdlc-demo"
+    runtime:
+      language: "java"
+      framework: "spring-boot"
+      containerImage: "acr.azurecr.io/catalog-ingestion-service"
+      deploymentName: "catalog-ingestion-service"
+    allowedActions:
+      aiSre:
+        diagnose: true
+        createPullRequest: true
+        autoMerge: false
+        deploy: false
