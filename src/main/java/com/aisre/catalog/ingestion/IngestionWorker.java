@@ -1,10 +1,12 @@
 package com.aisre.catalog.ingestion;
 
+import com.aisre.catalog.common.errors.ErrorCode;
 import com.aisre.catalog.common.logging.LogFields;
 import com.aisre.catalog.common.logging.StructuredLogger;
 import com.aisre.catalog.common.storage.FileStorage;
 import com.aisre.catalog.mapping.MappingEngine;
 import com.aisre.catalog.mapping.MappingResult;
+import com.aisre.catalog.mapping.MappingSpec;
 import com.aisre.catalog.mapping.MappingVersion;
 import com.aisre.catalog.mapping.MappingVersionRepository;
 import com.aisre.catalog.product.ProductUpsertDao;
@@ -16,8 +18,10 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
@@ -27,7 +31,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Async ingestion worker. Reads the stored CSV, applies the mapping engine to each row, upserts
- * valid products, records per-row validation errors, and updates the job status.
+ * valid products, records per-row validation errors, and updates the job status. Supports the
+ * {@code simulate} field for controlled-failure testing (T-012).
  */
 @Component
 public class IngestionWorker {
@@ -69,15 +74,30 @@ public class IngestionWorker {
     job.setStartedAt(Instant.now());
     jobRepository.save(job);
 
+    String simulate = job.getSimulate();
+    if ("bogusMappingVersion".equals(simulate)) {
+      failJob(job, ErrorCode.BAD_MAPPING_VERSION.name(), "Simulated bogus mapping version", null);
+      return;
+    }
+    if ("unsupportedFormat".equals(simulate)) {
+      failJob(job, ErrorCode.UNSUPPORTED_FORMAT.name(), "Simulated unsupported file format", null);
+      return;
+    }
+
     MappingVersion version = versionRepository.findById(job.getMappingVersionId()).orElse(null);
     if (version == null) {
-      failJob(job, "Mapping version not found: " + job.getMappingVersionId(), null);
+      failJob(
+          job,
+          ErrorCode.BAD_MAPPING_VERSION.name(),
+          "Mapping version not found: " + job.getMappingVersionId(),
+          null);
       return;
     }
 
     List<ValidationError> rowErrors = new ArrayList<>();
     int totalRows = 0;
     int successCount = 0;
+    Set<String> seenProductIds = new HashSet<>();
 
     try (InputStream is = fileStorage.read(job.getFileKey());
         CSVParser parser =
@@ -94,9 +114,32 @@ public class IngestionWorker {
         Map<String, String> row = record.toMap();
 
         MappingResult result = engine.apply(version.getSpec(), row);
+        List<MappingResult.MappingError> perRowErrors = new ArrayList<>(result.errors());
 
-        if (!result.errors().isEmpty()) {
-          for (MappingResult.MappingError me : result.errors()) {
+        if (perRowErrors.isEmpty() && hasImageRule(version.getSpec())) {
+          String primaryImage = getNestedString(result.product(), "media", "primaryImage");
+          if (primaryImage == null) {
+            perRowErrors.add(
+                new MappingResult.MappingError(
+                    ErrorCode.NULL_IMAGE.name(),
+                    "media.primaryImage",
+                    "Product primary image is missing"));
+          }
+        }
+
+        if (perRowErrors.isEmpty()) {
+          String productId = (String) result.product().get("productId");
+          if (productId != null && !seenProductIds.add(productId)) {
+            perRowErrors.add(
+                new MappingResult.MappingError(
+                    ErrorCode.DUPLICATE_SKU.name(),
+                    "productId",
+                    "Duplicate product ID within file: " + productId));
+          }
+        }
+
+        if (!perRowErrors.isEmpty()) {
+          for (MappingResult.MappingError me : perRowErrors) {
             rowErrors.add(buildError(job.getId(), rowNumber, me, row));
           }
         } else {
@@ -106,7 +149,7 @@ public class IngestionWorker {
       }
 
     } catch (IOException e) {
-      failJob(job, "I/O error reading file: " + e.getMessage(), e);
+      failJob(job, ErrorCode.INTERNAL_ERROR.name(), "I/O error reading file: " + e.getMessage(), e);
       return;
     }
 
@@ -146,7 +189,7 @@ public class IngestionWorker {
             String.valueOf(rowErrors.size())));
   }
 
-  private void failJob(IngestionJob job, String reason, Throwable cause) {
+  private void failJob(IngestionJob job, String errorCode, String reason, Throwable cause) {
     job.setStatus(IngestionStatus.FAILED.name());
     job.setCompletedAt(Instant.now());
     jobRepository.save(job);
@@ -156,6 +199,8 @@ public class IngestionWorker {
             String.valueOf(job.getId()),
             LogFields.FILE_NAME,
             job.getFileName(),
+            LogFields.ERROR_CODE,
+            errorCode,
             "reason",
             reason);
     if (cause != null) {
@@ -175,6 +220,10 @@ public class IngestionWorker {
     ve.setMessage(me.message());
     ve.setRawRow(row);
     return ve;
+  }
+
+  private static boolean hasImageRule(MappingSpec spec) {
+    return spec.rules().stream().anyMatch(r -> "media.primaryImage".equals(r.target()));
   }
 
   private ProductUpsertRequest toUpsertRequest(Map<String, Object> product, IngestionJob job) {

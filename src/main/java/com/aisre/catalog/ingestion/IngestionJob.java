@@ -51,6 +51,8 @@ public class IngestionJob {
 
   private Instant completedAt;
 
+  private String simulate;
+
   @Column(nullable = false, updatable = false)
   private Instant createdAt;
 
@@ -167,6 +169,14 @@ public class IngestionJob {
 
   public void setCompletedAt(Instant completedAt) {
     this.completedAt = completedAt;
+  }
+
+  public String getSimulate() {
+    return simulate;
+  }
+
+  public void setSimulate(String simulate) {
+    this.simulate = simulate;
   }
 
   public Instant getCreatedAt() {

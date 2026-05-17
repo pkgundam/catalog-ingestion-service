@@ -36,7 +36,7 @@ public class IngestionService {
 
   @Transactional
   public IngestionResponse create(
-      MultipartFile file, Long supplierId, Long mappingId, String correlationId)
+      MultipartFile file, Long supplierId, Long mappingId, String correlationId, String simulate)
       throws IOException {
     if (!supplierRepository.existsById(supplierId)) {
       throw new IngestionValidationException(
@@ -65,6 +65,7 @@ public class IngestionService {
     job.setFileName(file.getOriginalFilename() != null ? file.getOriginalFilename() : "upload");
     job.setStatus(IngestionStatus.PENDING.name());
     job.setCorrelationId(correlationId);
+    job.setSimulate(simulate);
     job = jobRepository.save(job);
 
     return new IngestionResponse(job.getId(), job.getStatus());
