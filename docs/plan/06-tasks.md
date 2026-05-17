@@ -272,6 +272,7 @@ Implement `MappingEngine.apply(spec, row) → MappingResult` and expose it throu
 ---
 
 ## T-010: Product entity + search/get endpoints
+**Status:** ✅ completed — PR #21 merged 2026-05-17 (commit `b1d6d82`) by pkgundam · started 21:13 UTC, ended 21:24 UTC (11m)
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-007
@@ -290,9 +291,9 @@ Product persistence and read APIs. Schema, repository with upsert support (JDBC)
 - Full-text scoring; substring on `name` only is enough for POC.
 
 **Acceptance criteria:**
-- [ ] `POST /products/search` returns paginated results with correct total count.
-- [ ] `GET /products/{id}` returns 404 with structured envelope when missing.
-- [ ] Upsert overwrites mutable fields and refreshes `updated_at`.
+- [x] `POST /products/search` returns paginated results with correct total count.
+- [x] `GET /products/{id}` returns 404 with structured envelope when missing.
+- [x] Upsert overwrites mutable fields and refreshes `updated_at`.
 
 ---
 
