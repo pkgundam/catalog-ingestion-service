@@ -23,6 +23,9 @@ You are continuing autonomous task execution on this Spring Boot 3 / Java 21 / G
 ## Working directory
 /Users/pk/Documents/MyApps/ai-sre/catalog-ingestion-service
 
+The respective PRDs are present in
+/Users/pk/Documents/MyApps/ai-sre/docs/prds
+
 Confirm clean state before anything: `git status && git rev-parse --abbrev-ref HEAD` (expected: clean, on `main`).
 
 ## How to pick the next task
@@ -61,48 +64,53 @@ Run `date -u +"%H:%M"` and remember as `start_time_utc`. Run again after ship-me
 5. `./gradlew check` must pass. If Spotless complains: `./gradlew spotlessApply` then re-run check.
 6. Stage specific files (never `git add -A` / `git add .`)
 7. ONE conventional-commit message:
-   ```
-   feat(<scope>): <short title> (T-NNN)
+```
 
-   T-NNN: <task title>
+feat(<scope>): <short title> (T-NNN)
 
-   Changes:
-   - <bullets>
+T-NNN: <task title>
 
-   Tests:
-   - <N> tests added; ./gradlew check PASS
+Changes:
 
-   Refs: docs/plan/06-tasks.md T-NNN
+- <bullets>
 
-   Co-Authored-By: Claude <model-name> <noreply@anthropic.com>
-   ```
+Tests:
+
+- <N> tests added; ./gradlew check PASS
+
+Refs: docs/plan/06-tasks.md T-NNN
+
+Co-Authored-By: Claude <model-name> <noreply@anthropic.com>
+
+````
 8. `git push`
 9. Open DRAFT PR with `gh pr create --draft --title "..." --body "..."`. Body sections: Task / Summary / Changes / Tests / Acceptance criteria (with [x]) / Quality Gate / Risk and Rollback / Manual verification / Follow-ups. Look at any recent merged PR (#5, #7, #9, #11) for shape.
 
 ### Phase 2: self-review
 1. Wait for CI green:
-   `until gh pr view <N> --json statusCheckRollup --jq '.statusCheckRollup | length > 0 and all(.status == "COMPLETED")' | grep -q true; do sleep 20; done`
-   Then verify SUCCESS: `gh pr view <N> --json statusCheckRollup --jq '.statusCheckRollup[] | "\(.name): \(.conclusion)"'`
+`until gh pr view <N> --json statusCheckRollup --jq '.statusCheckRollup | length > 0 and all(.status == "COMPLETED")' | grep -q true; do sleep 20; done`
+Then verify SUCCESS: `gh pr view <N> --json statusCheckRollup --jq '.statusCheckRollup[] | "\(.name): \(.conclusion)"'`
 2. `gh pr diff <N>` and re-read modified files
 3. Walk 6 lenses: correctness vs ACs · scope discipline · design smells · error handling · test quality · docs/observability
 4. Post review comment via `gh pr comment <N> --body-file /tmp/tNNN-review.md`. Format:
-   ```markdown
-   # Self-Review: <PR title>
-   **Source task:** [T-NNN](...)
-   **Diff:** N files, +X/-Y
-   **Reviewer pass:** pk-dev-review
+```markdown
+# Self-Review: <PR title>
+**Source task:** [T-NNN](...)
+**Diff:** N files, +X/-Y
+**Reviewer pass:** pk-dev-review
 
-   ## Summary
-   <2-3 sentences>
+## Summary
+<2-3 sentences>
 
-   ## Must-Fix (N)
-   ## Should-Fix (N)
-   ## Nits (N, autopilot skip)
+## Must-Fix (N)
+## Should-Fix (N)
+## Nits (N, autopilot skip)
 
-   ## Recommendation
-   ```
+## Recommendation
+````
 
 ### Phase 3: fix-review
+
 1. Apply EVERY must-fix + EVERY should-fix. Skip nits.
 2. `./gradlew check` until green
 3. ONE follow-up commit: `fix(review): apply pk-dev-review findings on T-NNN` with Applied / Skipped / Disputed sections in body
@@ -111,6 +119,7 @@ Run `date -u +"%H:%M"` and remember as `start_time_utc`. Run again after ship-me
 6. Wait for new CI run (filter `startedAt > <pre-fix-timestamp>` to avoid matching the old run)
 
 ### Phase 4: ship
+
 1. `gh pr ready <N>`
 2. `gh pr merge <N> --squash --delete-branch`
 3. Confirm MERGED: `gh pr view <N> --json state,mergeCommit,mergedAt`
@@ -120,6 +129,7 @@ Run `date -u +"%H:%M"` and remember as `start_time_utc`. Run again after ship-me
 7. `git branch -d feat/t-NNN-<slug>` (likely already gone via gh's --delete-branch)
 
 ### Phase 5: docs cleanup
+
 1. `git checkout -b docs/post-t-NNN-cleanup`
 2. Edit docs/plan/06-tasks.md:
    - Add under `## T-NNN:` heading:
@@ -130,6 +140,7 @@ Run `date -u +"%H:%M"` and remember as `start_time_utc`. Run again after ship-me
 5. `git checkout main && git pull --ff-only`
 
 ## Blocker conditions — stop and report, do NOT guess
+
 - CI fails after one auto-retry (try `./gradlew check` locally + push one fix; if still red, stop)
 - Spec ambiguity not resolvable from PRD, plan files, AGENTS.md, or recent PR patterns
 - Branch protection blocks self-merge
@@ -138,14 +149,18 @@ Run `date -u +"%H:%M"` and remember as `start_time_utc`. Run again after ship-me
 - Local checks pass but diff shows scope creep you can't justify
 
 ## Progress tracking
+
 Use TaskCreate (5 tasks per T-NNN: develop / self-review / fix-review / ship / docs). Mark in_progress before each phase, completed after. This is the at-a-glance progress view.
 
 ## Stop condition
+
 - All `T-NNN` entries in docs/plan/06-tasks.md have `✅ completed` Status line, OR
 - A blocker hits — stop, write a concise report describing what's blocked and why, return to user
 
 ## Final response when done
+
 Concise summary table:
+
 - Each T-NNN: PR #, merge commit, duration
 - Total wall-clock time
 - Anything surprising worth a human eyeball
@@ -153,9 +168,11 @@ Concise summary table:
 Don't narrate skill mechanics — assume the reader saw this plan.
 
 ## Current state (as of handoff)
+
 Read docs/plan/06-tasks.md to determine the next eligible T-NNN. Confirm the prior tasks (T-001 through whatever's last marked ✅) before starting.
 
 Start now: capture start_time_utc, read the next task's spec + its referenced PRD, begin Phase 1.
+
 ```
 
 ---
@@ -168,3 +185,4 @@ The lifecycle stashes intermediate Status states (`🚧 in progress`, `👀 in r
 - **Heavier**: kill the plan-file status approach entirely; use a tracker (GitHub Issue / Linear / Jira) as the source of truth
 
 For now the prompt above continues the stash-then-drop pattern that produced T-001 through T-006.
+```
