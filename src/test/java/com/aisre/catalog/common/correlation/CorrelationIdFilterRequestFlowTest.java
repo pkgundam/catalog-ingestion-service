@@ -62,8 +62,8 @@ class CorrelationIdFilterRequestFlowTest {
         .containsEntry(LogFields.CORRELATION_ID, "test-corr-id-42")
         .containsEntry(LogFields.OPERATION, "http")
         .containsEntry(LogFields.EVENT_TYPE, "request.completed")
-        .containsEntry("httpMethod", "GET")
-        .containsEntry("httpPath", "/health")
-        .containsEntry("httpStatus", "200");
+        .containsEntry(LogFields.HTTP_METHOD, "GET")
+        .containsEntry(LogFields.HTTP_PATH, "/health")
+        .containsEntry(LogFields.HTTP_STATUS, "200");
   }
 }

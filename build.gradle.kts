@@ -64,6 +64,17 @@ springBoot {
 	}
 }
 
+// Substitute @project.version@ in application*.yml so logback-spring.xml's
+// info.app.version springProperty resolves to the real build version instead
+// of silently falling back to its default.
+tasks.processResources {
+	filesMatching(listOf("application.yml", "application-*.yml")) {
+		filter<org.apache.tools.ant.filters.ReplaceTokens>(
+			"tokens" to mapOf("project.version" to project.version.toString())
+		)
+	}
+}
+
 tasks.withType<Test> {
 	useJUnitPlatform {
 		if (project.hasProperty("skipIntegration")) {

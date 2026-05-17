@@ -47,11 +47,11 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
           Map.of(
               LogFields.OPERATION,
               "http",
-              "httpMethod",
+              LogFields.HTTP_METHOD,
               request.getMethod(),
-              "httpPath",
+              LogFields.HTTP_PATH,
               request.getRequestURI(),
-              "httpStatus",
+              LogFields.HTTP_STATUS,
               String.valueOf(response.getStatus())));
     } finally {
       MDC.remove(CORRELATION_ID_KEY);

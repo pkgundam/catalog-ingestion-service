@@ -56,4 +56,26 @@ class MdcTaskDecoratorTest {
 
     assertThat(seenAfter.get()).isNull();
   }
+
+  @Test
+  void emptySubmittingMdcClearsWorkerMdcDuringRunAndRestoresAfter() throws Exception {
+    MDC.clear();
+    AtomicReference<String> seenDuring = new AtomicReference<>("not-yet");
+    AtomicReference<String> seenAfter = new AtomicReference<>("not-yet");
+
+    Runnable decorated = decorator.decorate(() -> seenDuring.set(MDC.get("workerLeftover")));
+
+    Thread worker =
+        new Thread(
+            () -> {
+              MDC.put("workerLeftover", "from-previous-task");
+              decorated.run();
+              seenAfter.set(MDC.get("workerLeftover"));
+            });
+    worker.start();
+    worker.join();
+
+    assertThat(seenDuring.get()).isNull();
+    assertThat(seenAfter.get()).isEqualTo("from-previous-task");
+  }
 }

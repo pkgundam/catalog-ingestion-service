@@ -15,8 +15,10 @@
     <encoder class="net.logstash.logback.encoder.LogstashEncoder">
       <includeContext>false</includeContext>
       <includeMdcKeyName>correlationId</includeMdcKeyName>
+      <includeMdcKeyName>traceId</includeMdcKeyName>
       <includeMdcKeyName>eventType</includeMdcKeyName>
       <includeMdcKeyName>operation</includeMdcKeyName>
+      <includeMdcKeyName>severity</includeMdcKeyName>
       <includeMdcKeyName>errorCode</includeMdcKeyName>
       <includeMdcKeyName>exceptionType</includeMdcKeyName>
       <includeMdcKeyName>fieldPath</includeMdcKeyName>

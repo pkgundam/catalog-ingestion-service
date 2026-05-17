@@ -17,11 +17,17 @@ public final class LogFields {
   // Event classification
   public static final String OPERATION = "operation";
   public static final String EVENT_TYPE = "eventType";
+  public static final String SEVERITY = "severity";
 
   // Error context
   public static final String ERROR_CODE = "errorCode";
   public static final String EXCEPTION_TYPE = "exceptionType";
   public static final String FIELD_PATH = "fieldPath";
+
+  // HTTP request context (populated by CorrelationIdFilter)
+  public static final String HTTP_METHOD = "httpMethod";
+  public static final String HTTP_PATH = "httpPath";
+  public static final String HTTP_STATUS = "httpStatus";
 
   // Domain identifiers (populated by feature code as work flows through)
   public static final String SUPPLIER_ID = "supplierId";
