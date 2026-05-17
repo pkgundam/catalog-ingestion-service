@@ -1,6 +1,7 @@
 package com.aisre.catalog.supplier;
 
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +24,11 @@ public class SupplierService {
     supplier.setCode(request.code());
     supplier.setName(request.name());
     supplier.setActive(true);
-    return repository.save(supplier);
+    try {
+      return repository.save(supplier);
+    } catch (DataIntegrityViolationException ex) {
+      throw new DuplicateSupplierCodeException(request.code());
+    }
   }
 
   @Transactional(readOnly = true)

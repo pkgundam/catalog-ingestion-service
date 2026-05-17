@@ -75,6 +75,18 @@ class SupplierControllerIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void postSupplier_missingName_returns400() throws Exception {
+    mockMvc
+        .perform(
+            post("/suppliers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"valid-code\",\"name\":\"\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("name"));
+  }
+
+  @Test
   void getSuppliers_returnsList() throws Exception {
     mockMvc
         .perform(
