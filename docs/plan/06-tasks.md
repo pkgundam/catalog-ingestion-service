@@ -115,6 +115,7 @@ One `@RestControllerAdvice` (`ApiExceptionHandler`) that maps `ApiException`, `M
 ---
 
 ## T-005: Service catalog loader (PRD-12)
+**Status:** ✅ completed — PR #9 merged 2026-05-17 (commit `48b8859`) by pkgundam · started 19:22 UTC, ended 19:34 UTC (12m)
 **Stack:** catalog-ingestion-service
 **Size:** S
 **Depends on:** T-003
@@ -132,9 +133,9 @@ Implement the PRD-12 service catalog loader. Read `config/service-catalog.yaml` 
 - Any controller exposing the catalog (no API need yet).
 
 **Acceptance criteria:**
-- [ ] App starts when `config/service-catalog.yaml` is valid.
-- [ ] App fails to start with `IllegalStateException` referencing the missing field when YAML is invalid.
-- [ ] `ServiceCatalog.lookup("catalog-ingestion-service")` returns a `CatalogEntry` populated from the YAML.
+- [x] App starts when `config/service-catalog.yaml` is valid.
+- [x] App fails to start with `IllegalStateException` referencing the missing field when YAML is invalid.
+- [x] `ServiceCatalog.lookup("catalog-ingestion-service")` returns a `CatalogEntry` populated from the YAML.
 
 ---
 
