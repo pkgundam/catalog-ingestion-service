@@ -17,7 +17,7 @@ Spring Boot 3 MVC backend. REST controllers (thin) → service layer (transactio
 - JUnit 5 · Testcontainers (Postgres) · RestAssured · AssertJ
 - Logback + `logstash-logback-encoder` → JSON to stdout
 - springdoc-openapi · Actuator (+ Prometheus registry) · Apache Commons CSV
-- Spotless (google-java-format) · Error Prone · JaCoCo · OWASP dependency-check
+- Spotless (google-java-format) · Error Prone · JaCoCo · OWASP dependency-check *(scaffolded but disabled until T-016 provisions `NVD_API_KEY`)*
 
 Full rationale and pinned choices: [`docs/plan/02-tech-stack.md`](./docs/plan/02-tech-stack.md).
 
@@ -64,6 +64,6 @@ Every PR must pass `./gradlew check`:
 - Error Prone — no warnings on `compileJava`
 - `test` — unit + integration (Testcontainers Postgres)
 - `jacocoTestReport` — coverage report uploaded (no hard threshold at POC)
-- `dependencyCheckAnalyze` — CVSS ≥ 7.0 fails the build (needs `NVD_API_KEY` for full feed)
+- `dependencyCheckAnalyze` — *temporarily disabled; re-enabled in T-016 once `NVD_API_KEY` is provisioned. When on: CVSS ≥ 7.0 fails the build. See `docs/plan/06-tasks.md` T-001 / T-016.*
 
 CI runs the same checks plus gitleaks. Local: `./gradlew check` mirrors CI.

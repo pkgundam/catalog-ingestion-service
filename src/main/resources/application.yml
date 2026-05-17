@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: catalog-ingestion-service
+  threads:
+    virtual:
+      enabled: true
+  profiles:
+    active: local
+  # Temporary: T-001 boots standalone (no DB). T-002 removes these exclusions
+  # and provides the real datasource via application-local.yml.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# JSON logging is wired in T-003 (logback-spring.xml).
+# This `logging` block is the placeholder profile-config the JSON encoder
+# will read once it lands.
+logging:
+  level:
+    root: INFO
+    com.aisre.catalog: INFO
