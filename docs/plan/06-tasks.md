@@ -430,6 +430,7 @@ Implement the simulated catalog publish: `POST /catalog/publish` creates a job, 
 ---
 
 ## T-015: Incident record table (forward-compat for AI-SRE milestone)
+**Status:** ✅ completed — PR #27 merged 2026-05-17 (commit `e68c7d4`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** S
 **Depends on:** T-002
@@ -451,6 +452,7 @@ PRD-01 lists `Incident Record` as a core entity. The AI-SRE milestone will write
 ---
 
 ## T-016: GitHub Actions CI workflow + OWASP dependency-check gate
+**Status:** ⏭️ skipped — CI workflow exists and is green; OWASP gate deferred (NVD_API_KEY not provisioned). Re-enable when key is added to repo secrets.
 **Stack:** catalog-ingestion-service
 **Size:** S
 **Depends on:** T-001 (plugin must be configured), T-002 (must be able to run integration tests in CI)
@@ -481,6 +483,7 @@ PR + main-branch workflow: checkout, set up JDK 21, cache Gradle, run `./gradlew
 ---
 
 ## T-017: README quickstart + sample request recipes + OpenAPI pointer
+**Status:** ✅ completed — PR #28 merged 2026-05-17 (commit `3191d23`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** S
 **Depends on:** T-012, T-013, T-014
