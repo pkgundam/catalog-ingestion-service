@@ -247,6 +247,7 @@ Add the `MappingSpec` validator and the `PUT /mappings/{id}` endpoint for append
 ---
 
 ## T-009: Mapping engine + preview endpoint
+**Status:** ✅ completed — PR #20 merged 2026-05-17 (commit `22fff04`) by pkgundam · started 21:05 UTC, ended 21:13 UTC (8m)
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-008a (entities/repos), T-008b (spec validation guarantees preview only runs on validated specs)
@@ -264,9 +265,9 @@ Implement `MappingEngine.apply(spec, row) → MappingResult` and expose it throu
 - New transforms beyond the v1 four.
 
 **Acceptance criteria:**
-- [ ] Preview returns canonical products for well-formed rows.
-- [ ] Preview returns errors with the right `errorCode` for each controlled failure shape.
-- [ ] `MappingEngine` has ≥90% line coverage.
+- [x] Preview returns canonical products for well-formed rows.
+- [x] Preview returns errors with the right `errorCode` for each controlled failure shape.
+- [x] `MappingEngine` has ≥90% line coverage.
 
 ---
 
