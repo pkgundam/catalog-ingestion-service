@@ -64,6 +64,7 @@ Provision local Postgres via docker-compose, wire JPA + Flyway with a baseline m
 ---
 
 ## T-003: Correlation ID filter + structured JSON logging
+**Status:** ✅ completed — PR #5 merged 2026-05-17 (commit `a0e481a`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-001
@@ -82,9 +83,9 @@ Implement the foundation that every later task depends on: a `CorrelationIdFilte
 - Application Insights wiring (deferred).
 
 **Acceptance criteria:**
-- [ ] A request to `/health` produces a JSON log line on stdout containing `correlationId`, `service`, `environment`, `operation`, `eventType`.
-- [ ] An async task launched from a request inherits the same `correlationId` in MDC.
-- [ ] Unit tests cover: filter generates an id when none provided, filter echoes provided id, decorator copies MDC into the new thread.
+- [x] A request to `/health` produces a JSON log line on stdout containing `correlationId`, `service`, `environment`, `operation`, `eventType`.
+- [x] An async task launched from a request inherits the same `correlationId` in MDC.
+- [x] Unit tests cover: filter generates an id when none provided, filter echoes provided id, decorator copies MDC into the new thread.
 
 ---
 
