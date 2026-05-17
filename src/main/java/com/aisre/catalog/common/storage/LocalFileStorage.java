@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 /**
@@ -41,7 +42,7 @@ public class LocalFileStorage implements FileStorage {
     String extension = extractExtension(originalName);
     String fileKey = UUID.randomUUID() + extension;
     Path destination = rootDir.resolve(fileKey);
-    Files.copy(content, destination);
+    Files.copy(content, destination, StandardCopyOption.REPLACE_EXISTING);
     return fileKey;
   }
 

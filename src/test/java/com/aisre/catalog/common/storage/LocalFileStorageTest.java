@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -96,11 +95,12 @@ class LocalFileStorageTest {
 
   @Test
   void read_fileNotFoundExceptionExposesFileKey() {
-    FileNotFoundInStorageException ex =
-        Assertions.assertThrows(
-            FileNotFoundInStorageException.class, () -> storage.read("missing.csv"));
-
-    assertThat(ex.getFileKey()).isEqualTo("missing.csv");
+    assertThatThrownBy(() -> storage.read("missing.csv"))
+        .isInstanceOf(FileNotFoundInStorageException.class)
+        .satisfies(
+            ex ->
+                assertThat(((FileNotFoundInStorageException) ex).getFileKey())
+                    .isEqualTo("missing.csv"));
   }
 
   // ---- delete ------------------------------------------------------------------
