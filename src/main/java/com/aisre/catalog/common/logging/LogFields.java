@@ -35,6 +35,7 @@ public final class LogFields {
   public static final String MAPPING_VERSION = "mappingVersion";
   public static final String INGESTION_ID = "ingestionId";
   public static final String FILE_NAME = "fileName";
+  public static final String PUBLISH_JOB_ID = "publishJobId";
 
   private LogFields() {}
 }

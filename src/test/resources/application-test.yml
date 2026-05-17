@@ -10,3 +10,7 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+publish:
+  simulate:
+    per-product-delay-ms: 0

@@ -1,5 +1,6 @@
 package com.aisre.catalog.product;
 
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -8,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 /** Spring Data JPA repository for {@link Product}. */
 public interface ProductRepository extends JpaRepository<Product, String> {
+
+  List<Product> findByStatus(String status);
 
   @Query(
       "SELECT p FROM Product p WHERE"
