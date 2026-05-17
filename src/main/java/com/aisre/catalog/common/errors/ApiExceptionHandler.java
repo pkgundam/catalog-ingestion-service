@@ -9,6 +9,7 @@ import java.util.Map;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -56,6 +57,20 @@ public class ApiExceptionHandler {
             "Request validation failed",
             correlationId,
             fieldErrors);
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ApiErrorResponse> handleUnreadable(
+      HttpMessageNotReadableException ex, HttpServletRequest request) {
+    String correlationId = MDC.get(LogFields.CORRELATION_ID);
+    emitErrorLog(ex, request, ErrorCode.VALIDATION_FAILED.name(), "P3");
+    ApiErrorResponse body =
+        new ApiErrorResponse(
+            ErrorCode.VALIDATION_FAILED.name(),
+            "Malformed or unreadable request body",
+            correlationId,
+            null);
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
   }
 
