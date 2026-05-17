@@ -7,7 +7,7 @@ Size scale: **S** ≤ ~2h, **M** ~half day, **L** ~full day. Anything XL was spl
 ---
 
 ## T-001: Bootstrap Gradle Spring Boot project
-**Status:** ✅ Done — PR #1 (commits `a3f27d7`, `d6a5afd`, branch `feat/t-001-bootstrap-gradle-spring-boot`)
+**Status:** ✅ completed — PR #1 merged 2026-05-17 (commit `b21bf96`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** S
 **Depends on:** —

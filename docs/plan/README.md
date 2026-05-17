@@ -25,6 +25,7 @@ Source PRDs (read-only references): `~/Documents/codex_projects/ai-sdlc/docs/prd
 6. [05 — API Surface](./05-api-surface.md)
 7. [06 — Tasks](./06-tasks.md)
 8. [07 — Risks](./07-risks.md)
+9. [08 — Infrastructure](./08-infrastructure.md) *(stub — populated by `pk-ops-plan-infrastructure` at the Azure milestone)*
 
 ## Build order
 
