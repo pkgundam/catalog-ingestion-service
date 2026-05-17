@@ -90,6 +90,7 @@ Implement the foundation that every later task depends on: a `CorrelationIdFilte
 ---
 
 ## T-004: Global error handler + AI-SRE error logging
+**Status:** ✅ completed — PR #7 merged 2026-05-17 (commit `1cd64c5`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** S
 **Depends on:** T-003
@@ -107,9 +108,9 @@ One `@RestControllerAdvice` (`ApiExceptionHandler`) that maps `ApiException`, `M
 - Any feature exceptions (added with their features).
 
 **Acceptance criteria:**
-- [ ] Hitting a route that throws `ApiException` returns the envelope and emits the AI-SRE log line.
-- [ ] Validation failure (e.g., missing required body field) returns 400 with populated `fieldErrors`.
-- [ ] Uncaught `RuntimeException` returns 500, logs `exceptionType` and `errorCode=INTERNAL_ERROR`.
+- [x] Hitting a route that throws `ApiException` returns the envelope and emits the AI-SRE log line.
+- [x] Validation failure (e.g., missing required body field) returns 400 with populated `fieldErrors`.
+- [x] Uncaught `RuntimeException` returns 500, logs `exceptionType` and `errorCode=INTERNAL_ERROR`.
 
 ---
 
