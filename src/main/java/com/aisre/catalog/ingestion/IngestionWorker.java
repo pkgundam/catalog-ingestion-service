@@ -2,13 +2,32 @@ package com.aisre.catalog.ingestion;
 
 import com.aisre.catalog.common.logging.LogFields;
 import com.aisre.catalog.common.logging.StructuredLogger;
+import com.aisre.catalog.common.storage.FileStorage;
+import com.aisre.catalog.mapping.MappingEngine;
+import com.aisre.catalog.mapping.MappingResult;
+import com.aisre.catalog.mapping.MappingVersion;
+import com.aisre.catalog.mapping.MappingVersionRepository;
+import com.aisre.catalog.product.ProductUpsertDao;
+import com.aisre.catalog.product.ProductUpsertRequest;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
+import org.slf4j.MDC;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 /**
- * Async ingestion worker. T-011a: stub that logs receipt only. T-011b will replace this with real
- * CSV parsing, mapping-engine application, and product upsert.
+ * Async ingestion worker. Reads the stored CSV, applies the mapping engine to each row, upserts
+ * valid products, records per-row validation errors, and updates the job status.
  */
 @Component
 public class IngestionWorker {
@@ -16,9 +35,25 @@ public class IngestionWorker {
   private static final StructuredLogger log = StructuredLogger.forClass(IngestionWorker.class);
 
   private final IngestionJobRepository jobRepository;
+  private final ValidationErrorRepository errorRepository;
+  private final MappingVersionRepository versionRepository;
+  private final MappingEngine engine;
+  private final FileStorage fileStorage;
+  private final ProductUpsertDao upsertDao;
 
-  public IngestionWorker(IngestionJobRepository jobRepository) {
+  public IngestionWorker(
+      IngestionJobRepository jobRepository,
+      ValidationErrorRepository errorRepository,
+      MappingVersionRepository versionRepository,
+      MappingEngine engine,
+      FileStorage fileStorage,
+      ProductUpsertDao upsertDao) {
     this.jobRepository = jobRepository;
+    this.errorRepository = errorRepository;
+    this.versionRepository = versionRepository;
+    this.engine = engine;
+    this.fileStorage = fileStorage;
+    this.upsertDao = upsertDao;
   }
 
   @Async
@@ -26,13 +61,161 @@ public class IngestionWorker {
     IngestionJob job = jobRepository.findById(jobId).orElse(null);
     if (job == null) return;
 
+    if (job.getCorrelationId() != null) {
+      MDC.put(LogFields.CORRELATION_ID, job.getCorrelationId());
+    }
+
+    job.setStatus(IngestionStatus.RUNNING.name());
+    job.setStartedAt(Instant.now());
+    jobRepository.save(job);
+
+    MappingVersion version = versionRepository.findById(job.getMappingVersionId()).orElse(null);
+    if (version == null) {
+      failJob(job, "Mapping version not found: " + job.getMappingVersionId(), null);
+      return;
+    }
+
+    List<ValidationError> rowErrors = new ArrayList<>();
+    int totalRows = 0;
+    int successCount = 0;
+
+    try (InputStream is = fileStorage.read(job.getFileKey());
+        CSVParser parser =
+            CSVFormat.DEFAULT
+                .builder()
+                .setHeader()
+                .setSkipHeaderRecord(true)
+                .build()
+                .parse(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+
+      for (CSVRecord record : parser) {
+        totalRows++;
+        int rowNumber = (int) record.getRecordNumber();
+        Map<String, String> row = record.toMap();
+
+        MappingResult result = engine.apply(version.getSpec(), row);
+
+        if (!result.errors().isEmpty()) {
+          for (MappingResult.MappingError me : result.errors()) {
+            rowErrors.add(buildError(job.getId(), rowNumber, me, row));
+          }
+        } else {
+          upsertDao.upsert(toUpsertRequest(result.product(), job));
+          successCount++;
+        }
+      }
+
+    } catch (IOException e) {
+      failJob(job, "I/O error reading file: " + e.getMessage(), e);
+      return;
+    }
+
+    if (!rowErrors.isEmpty()) {
+      errorRepository.saveAll(rowErrors);
+    }
+
+    String finalStatus =
+        rowErrors.isEmpty()
+            ? IngestionStatus.COMPLETED.name()
+            : IngestionStatus.COMPLETED_WITH_ERRORS.name();
+    job.setStatus(finalStatus);
+    job.setTotalRows(totalRows);
+    job.setSuccessCount(successCount);
+    job.setErrorCount(rowErrors.size());
+    job.setCompletedAt(Instant.now());
+    jobRepository.save(job);
+
     log.info(
-        "ingestion.received",
+        "ingestion.completed",
         Map.of(
-            LogFields.INGESTION_ID, String.valueOf(job.getId()),
-            LogFields.SUPPLIER_ID, String.valueOf(job.getSupplierId()),
-            LogFields.MAPPING_ID, String.valueOf(job.getMappingId()),
-            LogFields.MAPPING_VERSION, String.valueOf(job.getMappingVersionId()),
-            LogFields.FILE_NAME, job.getFileName()));
+            LogFields.INGESTION_ID,
+            String.valueOf(job.getId()),
+            LogFields.SUPPLIER_ID,
+            String.valueOf(job.getSupplierId()),
+            LogFields.MAPPING_ID,
+            String.valueOf(job.getMappingId()),
+            LogFields.MAPPING_VERSION,
+            String.valueOf(job.getMappingVersionId()),
+            LogFields.FILE_NAME,
+            job.getFileName(),
+            "totalRows",
+            String.valueOf(totalRows),
+            "successCount",
+            String.valueOf(successCount),
+            "errorCount",
+            String.valueOf(rowErrors.size())));
+  }
+
+  private void failJob(IngestionJob job, String reason, Throwable cause) {
+    job.setStatus(IngestionStatus.FAILED.name());
+    job.setCompletedAt(Instant.now());
+    jobRepository.save(job);
+    Map<String, String> fields =
+        Map.of(
+            LogFields.INGESTION_ID,
+            String.valueOf(job.getId()),
+            LogFields.FILE_NAME,
+            job.getFileName(),
+            "reason",
+            reason);
+    if (cause != null) {
+      log.error("ingestion.failed", cause, fields);
+    } else {
+      log.info("ingestion.failed", fields);
+    }
+  }
+
+  private ValidationError buildError(
+      Long jobId, int rowNumber, MappingResult.MappingError me, Map<String, String> row) {
+    ValidationError ve = new ValidationError();
+    ve.setIngestionJobId(jobId);
+    ve.setRowNumber(rowNumber);
+    ve.setErrorCode(me.errorCode());
+    ve.setFieldPath(me.fieldPath());
+    ve.setMessage(me.message());
+    ve.setRawRow(row);
+    return ve;
+  }
+
+  private ProductUpsertRequest toUpsertRequest(Map<String, Object> product, IngestionJob job) {
+    String productId = (String) product.get("productId");
+    String name = (String) product.get("name");
+    String description = (String) product.get("description");
+    String currency = (String) product.getOrDefault("currency", "USD");
+    String categoryId = (String) product.get("categoryId");
+    String primaryImage = getNestedString(product, "media", "primaryImage");
+    BigDecimal price = parseBigDecimal((String) product.get("price"));
+    return new ProductUpsertRequest(
+        productId,
+        job.getSupplierId(),
+        job.getMappingVersionId(),
+        name,
+        description,
+        price,
+        currency,
+        categoryId,
+        primaryImage,
+        Map.of(),
+        "ACTIVE");
+  }
+
+  @SuppressWarnings("unchecked")
+  private static String getNestedString(Map<String, Object> map, String... keys) {
+    Map<String, Object> current = map;
+    for (int i = 0; i < keys.length - 1; i++) {
+      Object v = current.get(keys[i]);
+      if (!(v instanceof Map)) return null;
+      current = (Map<String, Object>) v;
+    }
+    return (String) current.get(keys[keys.length - 1]);
+  }
+
+  private static BigDecimal parseBigDecimal(String s) {
+    if (s == null || s.isBlank()) return null;
+    try {
+      return new BigDecimal(s);
+    } catch (NumberFormatException e) {
+      return null;
+    }
   }
 }
