@@ -164,6 +164,7 @@ Define the `FileStorage` interface and ship the local-filesystem implementation.
 ---
 
 ## T-007: Supplier feature
+**Status:** 🚧 in progress — PR pending first commit, started 2026-05-17 by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-002, T-004
