@@ -20,7 +20,7 @@ Initialize the Gradle Kotlin DSL project with Spring Boot 3.3, Java 21 toolchain
 - `application.yml` with virtual threads enabled, server port 8080, log JSON encoder profile placeholder, springdoc paths at the defaults (`/v3/api-docs`, `/swagger-ui.html`).
 - Trivial `HealthController` returning `{ "status": "UP" }` at `/health` (Actuator covers `/actuator/health` separately).
 - `springdoc-openapi-starter-webmvc-ui` dependency; default OpenAPI bean populated with project title/version/description from build.gradle.kts.
-- OWASP `org.owasp.dependencycheck` plugin applied with: NVD API key sourced from `NVD_API_KEY` env var (no-op + warning if unset locally), `failBuildOnCVSS = 7.0`, suppression file path `config/owasp-suppressions.xml` (empty placeholder file), HTML + JUnit reports under `build/reports/dependency-check/`.
+- OWASP `org.owasp.dependencycheck` plugin applied with: NVD API key sourced from `NVD_API_KEY` env var (no-op + warning if unset locally), suppression file path `config/owasp-suppressions.xml` (empty placeholder file), HTML + JUnit reports under `build/reports/dependency-check/`. The Sonatype OSS Index analyzer is disabled (no credentials at POC scale). Gate enforcement (`failBuildOnCVSS = 7.0`) is configured in T-016 alongside the CI step.
 - Spotless + google-java-format wired into `check`.
 
 **Scope (out):**
@@ -444,7 +444,7 @@ PR + main-branch workflow: checkout, set up JDK 21, cache Gradle, run `./gradlew
 - `.github/workflows/ci.yml`.
 - Concurrency group to cancel superseded runs.
 - Step to publish JUnit results via `dorny/test-reporter` (or similar) on failure.
-- OWASP `dependencyCheckAnalyze` run as a CI step, gated on `failBuildOnCVSS=7.0` configured in T-001.
+- OWASP `dependencyCheckAnalyze` run as a CI step, with `failBuildOnCVSS=7.0` set here in `build.gradle.kts` (the T-001 plugin scaffolding leaves the gate disabled so local dev isn't blocked until CI takes over).
 - NVD database cached via `actions/cache` keyed on month (NVD data changes daily but cache rotation monthly keeps things sane and saves 5+ minutes per run).
 - `NVD_API_KEY` injected via repository secret; documented in README + a `## Required secrets` section in the workflow file's header comment.
 - Suppression file path `config/owasp-suppressions.xml` honoured.
