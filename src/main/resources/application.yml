@@ -24,11 +24,3 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
-
-# JSON logging is wired in T-003 (logback-spring.xml).
-# This `logging` block is the placeholder profile-config the JSON encoder
-# will read once it lands.
-logging:
-  level:
-    root: INFO
-    com.aisre.catalog: INFO
