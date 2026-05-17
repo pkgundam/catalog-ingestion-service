@@ -23,6 +23,7 @@ class MappingServiceTest {
   @Mock private MappingVersionRepository versionRepository;
   @Mock private SupplierRepository supplierRepository;
   @Mock private MappingSpecValidator specValidator;
+  @Mock private MappingEngine engine;
   @InjectMocks private MappingService service;
 
   private static final MappingSpec SPEC =

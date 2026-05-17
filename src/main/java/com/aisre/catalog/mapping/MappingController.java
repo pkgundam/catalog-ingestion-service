@@ -45,4 +45,9 @@ public class MappingController {
       @PathVariable Long id, @Valid @RequestBody MappingVersionRequest request) {
     return service.addVersion(id, request);
   }
+
+  @PostMapping("/{id}/preview")
+  public MappingResult preview(@PathVariable Long id, @Valid @RequestBody PreviewRequest request) {
+    return service.preview(id, request);
+  }
 }
