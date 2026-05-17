@@ -164,7 +164,8 @@ Define the `FileStorage` interface and ship the local-filesystem implementation.
 ---
 
 ## T-007: Supplier feature
-**Status:** 👀 in review — PR #15 (CI green, ready for human reviewers), updated 2026-05-17
+**Status:** ✅ completed — PR #15 merged 2026-05-17 (commit `4d4d491`) by pkgundam
+**Time:** develop 6m | review 3m | fix-review 5m | ship 1m | **TOTAL 15m active / wall-clock 16m**
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-002, T-004
@@ -182,10 +183,10 @@ End-to-end supplier feature: Flyway migration, JPA entity, repository, service, 
 - Update/delete endpoints (PRD-01 doesn't require them).
 
 **Acceptance criteria:**
-- [ ] `POST /suppliers` creates and returns the supplier.
-- [ ] `POST /suppliers` with duplicate code returns 409 with structured error.
-- [ ] `GET /suppliers` returns the list; `?active=true` filter works.
-- [ ] Integration test hits real Postgres via Testcontainers.
+- [x] `POST /suppliers` creates and returns the supplier.
+- [x] `POST /suppliers` with duplicate code returns 409 with structured error.
+- [x] `GET /suppliers` returns the list; `?active=true` filter works.
+- [x] Integration test hits real Postgres via Testcontainers.
 
 ---
 

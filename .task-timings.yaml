@@ -18,3 +18,10 @@
   start: 2026-05-17T20:16:31Z
   end: 2026-05-17T20:21:04Z
   minutes: 5
+
+- task: T-007
+  phase: ship
+  skill: pk-dev-ship-task
+  start: 2026-05-17T20:22:10Z
+  end: 2026-05-17T20:22:57Z
+  minutes: 1
