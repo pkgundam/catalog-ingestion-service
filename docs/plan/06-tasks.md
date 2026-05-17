@@ -221,6 +221,7 @@ First slice of the mapping aggregate: schema, entities, repositories, and read/c
 ---
 
 ## T-008b: MappingSpec validation + atomic active-version switch
+**Status:** ✅ completed — PR #18 merged 2026-05-17 (commit `e9e2e5e`) by pkgundam · started 20:49 UTC, ended 21:00 UTC (11m)
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-008a
@@ -238,10 +239,10 @@ Add the `MappingSpec` validator and the `PUT /mappings/{id}` endpoint for append
 - New transforms beyond the four declared in `04-data-model.md` (lives with T-009).
 
 **Acceptance criteria:**
-- [ ] `PUT /mappings/{id}` with `makeActive=true` deactivates the previous active version atomically (no window where zero or two versions are active).
-- [ ] `PUT /mappings/{id}` with `makeActive=false` leaves the previous active version untouched.
-- [ ] POST with an invalid spec now returns 400 + `fieldErrors` (regression-tests T-008a's permissive behaviour is gone).
-- [ ] Each validator rule has a dedicated test with the expected `errorCode`.
+- [x] `PUT /mappings/{id}` with `makeActive=true` deactivates the previous active version atomically (no window where zero or two versions are active).
+- [x] `PUT /mappings/{id}` with `makeActive=false` leaves the previous active version untouched.
+- [x] POST with an invalid spec now returns 400 + `fieldErrors` (regression-tests T-008a's permissive behaviour is gone).
+- [x] Each validator rule has a dedicated test with the expected `errorCode`.
 
 ---
 
