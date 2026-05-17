@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+  <!--
+    Resolve service identity from Spring properties / env, with sane local defaults.
+    These three values are emitted as static custom fields on every JSON line so
+    downstream log ingestion can group by service/environment/version without
+    inspecting individual events.
+  -->
+  <springProperty scope="context" name="SERVICE" source="spring.application.name" defaultValue="catalog-ingestion-service"/>
+  <springProperty scope="context" name="ENVIRONMENT" source="spring.profiles.active" defaultValue="local"/>
+  <springProperty scope="context" name="APP_VERSION" source="info.app.version" defaultValue="0.0.1-SNAPSHOT"/>
+
+  <appender name="JSON_STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <includeContext>false</includeContext>
+      <includeMdcKeyName>correlationId</includeMdcKeyName>
+      <includeMdcKeyName>traceId</includeMdcKeyName>
+      <includeMdcKeyName>eventType</includeMdcKeyName>
+      <includeMdcKeyName>operation</includeMdcKeyName>
+      <includeMdcKeyName>severity</includeMdcKeyName>
+      <includeMdcKeyName>errorCode</includeMdcKeyName>
+      <includeMdcKeyName>exceptionType</includeMdcKeyName>
+      <includeMdcKeyName>fieldPath</includeMdcKeyName>
+      <includeMdcKeyName>supplierId</includeMdcKeyName>
+      <includeMdcKeyName>mappingId</includeMdcKeyName>
+      <includeMdcKeyName>mappingVersion</includeMdcKeyName>
+      <includeMdcKeyName>ingestionId</includeMdcKeyName>
+      <includeMdcKeyName>fileName</includeMdcKeyName>
+      <includeMdcKeyName>httpMethod</includeMdcKeyName>
+      <includeMdcKeyName>httpPath</includeMdcKeyName>
+      <includeMdcKeyName>httpStatus</includeMdcKeyName>
+      <customFields>{"service":"${SERVICE}","environment":"${ENVIRONMENT}","version":"${APP_VERSION}"}</customFields>
+    </encoder>
+  </appender>
+
+  <root level="INFO">
+    <appender-ref ref="JSON_STDOUT"/>
+  </root>
+
+  <logger name="com.aisre.catalog" level="INFO"/>
+
+</configuration>
