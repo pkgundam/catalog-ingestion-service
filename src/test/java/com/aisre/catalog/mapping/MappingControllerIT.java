@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.aisre.catalog.integration.AbstractIntegrationTest;
 import com.aisre.catalog.supplier.Supplier;
 import com.aisre.catalog.supplier.SupplierRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class MappingControllerIT extends AbstractIntegrationTest {
 
   @Autowired private MockMvc mockMvc;
+  @Autowired private ObjectMapper objectMapper;
   @Autowired private MappingRepository mappingRepository;
   @Autowired private MappingVersionRepository versionRepository;
   @Autowired private SupplierRepository supplierRepository;
@@ -159,7 +161,7 @@ class MappingControllerIT extends AbstractIntegrationTest {
             .andReturn();
 
     String responseBody = result.getResponse().getContentAsString();
-    long mappingId = Long.parseLong(responseBody.split("\"id\":")[1].split(",")[0].trim());
+    long mappingId = objectMapper.readTree(responseBody).get("id").asLong();
 
     mockMvc
         .perform(get("/mappings/" + mappingId))

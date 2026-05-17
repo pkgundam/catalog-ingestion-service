@@ -39,9 +39,6 @@ public class Mapping {
     Instant now = Instant.now();
     createdAt = now;
     updatedAt = now;
-    if (!active) {
-      active = true;
-    }
   }
 
   @PreUpdate
