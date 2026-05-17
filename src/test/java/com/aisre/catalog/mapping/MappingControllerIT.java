@@ -3,6 +3,7 @@ package com.aisre.catalog.mapping;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -177,5 +178,126 @@ class MappingControllerIT extends AbstractIntegrationTest {
         .perform(get("/mappings/99999"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.errorCode").value("MAPPING_NOT_FOUND"));
+  }
+
+  // --- T-008b: spec validation + PUT ---
+
+  @Test
+  void postMapping_invalidSpec_unknownTransform_returns400() throws Exception {
+    String body =
+        """
+        { "supplierId": %d, "name": "Bad", "spec": {
+          "rules": [{ "source": "s", "target": "t", "required": true, "transform": "bogus" }]
+        }}
+        """
+            .formatted(supplierId);
+
+    mockMvc
+        .perform(post("/mappings").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errorCode").value("INVALID_MAPPING_SPEC"))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("spec.rules[0].transform"));
+  }
+
+  @Test
+  void putMapping_addVersionMakeActiveTrue_flipsActiveVersion() throws Exception {
+    // Create mapping with v1
+    String createBody =
+        """
+        { "supplierId": %d, "name": "M", "spec": %s }
+        """
+            .formatted(supplierId, SPEC_JSON);
+    MvcResult created =
+        mockMvc
+            .perform(post("/mappings").contentType(MediaType.APPLICATION_JSON).content(createBody))
+            .andExpect(status().isCreated())
+            .andReturn();
+    long mappingId =
+        objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+    // Add v2 with makeActive=true
+    String v2Body =
+        """
+        { "spec": %s, "makeActive": true }
+        """
+            .formatted(SPEC_JSON);
+    mockMvc
+        .perform(
+            put("/mappings/" + mappingId).contentType(MediaType.APPLICATION_JSON).content(v2Body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.versions.length()").value(2));
+
+    // v1 should be inactive, v2 active
+    mockMvc
+        .perform(get("/mappings/" + mappingId))
+        .andExpect(jsonPath("$.versions[0].active").value(false))
+        .andExpect(jsonPath("$.versions[0].version").value(1))
+        .andExpect(jsonPath("$.versions[1].active").value(true))
+        .andExpect(jsonPath("$.versions[1].version").value(2));
+  }
+
+  @Test
+  void putMapping_addVersionMakeActiveFalse_leavesV1Active() throws Exception {
+    String createBody =
+        """
+        { "supplierId": %d, "name": "M2", "spec": %s }
+        """
+            .formatted(supplierId, SPEC_JSON);
+    MvcResult created =
+        mockMvc
+            .perform(post("/mappings").contentType(MediaType.APPLICATION_JSON).content(createBody))
+            .andExpect(status().isCreated())
+            .andReturn();
+    long mappingId =
+        objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+    String v2Body =
+        """
+        { "spec": %s, "makeActive": false }
+        """
+            .formatted(SPEC_JSON);
+    mockMvc
+        .perform(
+            put("/mappings/" + mappingId).contentType(MediaType.APPLICATION_JSON).content(v2Body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.versions.length()").value(2));
+
+    mockMvc
+        .perform(get("/mappings/" + mappingId))
+        .andExpect(jsonPath("$.versions[0].active").value(true))
+        .andExpect(jsonPath("$.versions[0].version").value(1))
+        .andExpect(jsonPath("$.versions[1].active").value(false))
+        .andExpect(jsonPath("$.versions[1].version").value(2));
+  }
+
+  @Test
+  void putMapping_invalidSpec_returns400() throws Exception {
+    String createBody =
+        """
+        { "supplierId": %d, "name": "M3", "spec": %s }
+        """
+            .formatted(supplierId, SPEC_JSON);
+    MvcResult created =
+        mockMvc
+            .perform(post("/mappings").contentType(MediaType.APPLICATION_JSON).content(createBody))
+            .andExpect(status().isCreated())
+            .andReturn();
+    long mappingId =
+        objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+    // Duplicate target in the spec
+    String badBody =
+        """
+        { "spec": { "rules": [
+          { "source": "a", "target": "productId", "required": true },
+          { "source": "b", "target": "productId", "required": false }
+        ]}, "makeActive": false }
+        """;
+    mockMvc
+        .perform(
+            put("/mappings/" + mappingId).contentType(MediaType.APPLICATION_JSON).content(badBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errorCode").value("INVALID_MAPPING_SPEC"))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("spec.rules[1].target"));
   }
 }

@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -37,5 +38,11 @@ public class MappingController {
   @GetMapping("/{id}")
   public MappingResponse getById(@PathVariable Long id) {
     return service.getById(id);
+  }
+
+  @PutMapping("/{id}")
+  public MappingResponse addVersion(
+      @PathVariable Long id, @Valid @RequestBody MappingVersionRequest request) {
+    return service.addVersion(id, request);
   }
 }

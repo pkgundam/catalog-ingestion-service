@@ -22,6 +22,7 @@ class MappingServiceTest {
   @Mock private MappingRepository mappingRepository;
   @Mock private MappingVersionRepository versionRepository;
   @Mock private SupplierRepository supplierRepository;
+  @Mock private MappingSpecValidator specValidator;
   @InjectMocks private MappingService service;
 
   private static final MappingSpec SPEC =
@@ -33,6 +34,7 @@ class MappingServiceTest {
 
   @Test
   void create_supplierNotFound_throws() {
+    when(specValidator.validate(any())).thenReturn(List.of());
     when(supplierRepository.existsById(99L)).thenReturn(false);
     assertThatThrownBy(() -> service.create(new MappingRequest(99L, "Test", SPEC)))
         .isInstanceOf(SupplierNotFoundException.class);
@@ -40,6 +42,7 @@ class MappingServiceTest {
 
   @Test
   void create_validRequest_returnsMappingWithV1Active() {
+    when(specValidator.validate(any())).thenReturn(List.of());
     when(supplierRepository.existsById(1L)).thenReturn(true);
 
     Mapping savedMapping = stubMapping(1L, "My Mapping");
