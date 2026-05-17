@@ -23,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -97,8 +98,25 @@ class ApiExceptionHandlerTest {
     assertThat(event.getMDCPropertyMap())
         .containsEntry(LogFields.ERROR_CODE, "VALIDATION_FAILED")
         .containsEntry(LogFields.SEVERITY, "P3")
+        .containsEntry(LogFields.EXCEPTION_TYPE, MethodArgumentNotValidException.class.getName())
         .containsEntry(LogFields.HTTP_METHOD, "POST")
         .containsEntry(LogFields.HTTP_PATH, "/test/validated");
+  }
+
+  @Test
+  void apiExceptionWithFieldErrorsPropagatesToEnvelope() throws Exception {
+    mockMvc
+        .perform(
+            get("/test/api-exception-with-fields")
+                .header(CorrelationIdFilter.HEADER_NAME, "corr-ape-fields"))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.correlationId").value("corr-ape-fields"))
+        .andExpect(jsonPath("$.fieldErrors").isArray())
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("spec.rules[3].transform"))
+        .andExpect(jsonPath("$.fieldErrors[0].message").value("Unknown transform 'foo'"))
+        .andExpect(jsonPath("$.fieldErrors[1].field").value("supplierId"))
+        .andExpect(jsonPath("$.fieldErrors[1].message").value("missing"));
   }
 
   @Test
@@ -127,6 +145,11 @@ class ApiExceptionHandlerTest {
       throw new TestApiException();
     }
 
+    @GetMapping("/test/api-exception-with-fields")
+    String throwApiWithFields() {
+      throw new TestApiExceptionWithFields();
+    }
+
     @PostMapping("/test/validated")
     String validated(@Valid @RequestBody TestPayload body) {
       return "ok " + body.name();
@@ -140,11 +163,19 @@ class ApiExceptionHandlerTest {
 
   static class TestApiException extends ApiException {
     TestApiException() {
+      super(ErrorCode.VALIDATION_FAILED, HttpStatus.CONFLICT, "simulated conflict", List.of());
+    }
+  }
+
+  static class TestApiExceptionWithFields extends ApiException {
+    TestApiExceptionWithFields() {
       super(
           ErrorCode.VALIDATION_FAILED,
-          HttpStatus.CONFLICT,
-          "simulated conflict",
-          List.<FieldError>of());
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          "spec validation failed",
+          List.of(
+              new FieldError("spec.rules[3].transform", "Unknown transform 'foo'"),
+              new FieldError("supplierId", "missing")));
     }
   }
 

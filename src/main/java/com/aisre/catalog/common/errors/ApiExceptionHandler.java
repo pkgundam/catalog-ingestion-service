@@ -45,12 +45,9 @@ public class ApiExceptionHandler {
   public ResponseEntity<ApiErrorResponse> handleValidation(
       MethodArgumentNotValidException ex, HttpServletRequest request) {
     String correlationId = MDC.get(LogFields.CORRELATION_ID);
-    List<ApiException.FieldError> fieldErrors =
+    List<FieldError> fieldErrors =
         ex.getBindingResult().getFieldErrors().stream()
-            .map(
-                fe ->
-                    new ApiException.FieldError(
-                        fe.getField(), defaultMessage(fe.getDefaultMessage())))
+            .map(fe -> new FieldError(fe.getField(), defaultMessage(fe.getDefaultMessage())))
             .toList();
     emitErrorLog(ex, request, ErrorCode.VALIDATION_FAILED.name(), "P3");
     ApiErrorResponse body =
@@ -62,8 +59,8 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
   }
 
-  @ExceptionHandler(Throwable.class)
-  public ResponseEntity<ApiErrorResponse> handleUncaught(Throwable ex, HttpServletRequest request) {
+  @ExceptionHandler(Exception.class)
+  public ResponseEntity<ApiErrorResponse> handleUncaught(Exception ex, HttpServletRequest request) {
     String correlationId = MDC.get(LogFields.CORRELATION_ID);
     emitErrorLog(ex, request, ErrorCode.INTERNAL_ERROR.name(), "P2");
     ApiErrorResponse body =
@@ -73,7 +70,7 @@ public class ApiExceptionHandler {
   }
 
   private void emitErrorLog(
-      Throwable ex, HttpServletRequest request, String errorCode, String severity) {
+      Exception ex, HttpServletRequest request, String errorCode, String severity) {
     Map<String, String> fields = new HashMap<>();
     fields.put(LogFields.OPERATION, "http");
     fields.put(LogFields.ERROR_CODE, errorCode);

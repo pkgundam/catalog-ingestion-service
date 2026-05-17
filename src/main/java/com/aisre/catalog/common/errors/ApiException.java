@@ -46,6 +46,4 @@ public abstract class ApiException extends RuntimeException {
   public List<FieldError> getFieldErrors() {
     return fieldErrors;
   }
-
-  public record FieldError(String field, String message) {}
 }
