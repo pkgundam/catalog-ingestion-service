@@ -15,16 +15,19 @@ public class MappingService {
   private final MappingVersionRepository versionRepository;
   private final SupplierRepository supplierRepository;
   private final MappingSpecValidator specValidator;
+  private final MappingEngine engine;
 
   public MappingService(
       MappingRepository mappingRepository,
       MappingVersionRepository versionRepository,
       SupplierRepository supplierRepository,
-      MappingSpecValidator specValidator) {
+      MappingSpecValidator specValidator,
+      MappingEngine engine) {
     this.mappingRepository = mappingRepository;
     this.versionRepository = versionRepository;
     this.supplierRepository = supplierRepository;
     this.specValidator = specValidator;
+    this.engine = engine;
   }
 
   @Transactional
@@ -90,6 +93,15 @@ public class MappingService {
     Mapping mapping =
         mappingRepository.findById(id).orElseThrow(() -> new MappingNotFoundException(id));
     return toResponse(mapping);
+  }
+
+  @Transactional(readOnly = true)
+  public MappingResult preview(Long mappingId, PreviewRequest request) {
+    MappingVersion version =
+        versionRepository
+            .findByMappingIdAndActiveTrue(mappingId)
+            .orElseThrow(() -> new MappingNotFoundException(mappingId));
+    return engine.apply(version.getSpec(), request.row());
   }
 
   private void validateSpec(MappingSpec spec) {
