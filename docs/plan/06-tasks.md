@@ -298,6 +298,7 @@ Product persistence and read APIs. Schema, repository with upsert support (JDBC)
 ---
 
 ## T-011a: Multipart upload + IngestionJob persistence + 202 (worker stubbed)
+**Status:** ✅ completed — PR #22 merged 2026-05-17 (commit `d66d5e3`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-006 (FileStorage), T-007 (Supplier), T-008a (Mapping entities for FK)
@@ -326,6 +327,7 @@ First slice of ingestion: HTTP surface and persistence only. `POST /ingestions` 
 ---
 
 ## T-011b: Async worker pipeline (CSV → engine → upsert → status)
+**Status:** ✅ completed — PR #23 merged 2026-05-17 (commit `7667ca8`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-011a, T-009 (MappingEngine), T-010 (ProductUpsertDao)
@@ -352,6 +354,7 @@ Replace the T-011a stub with the real worker. Read file via `FileStorage`, parse
 ---
 
 ## T-012: Controlled failure scenarios + seed fixtures
+**Status:** ✅ completed — PR #24 merged 2026-05-17 (commit `6b7ce75`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** L
 **Depends on:** T-011b
@@ -376,6 +379,7 @@ Implement and verify the eight PRD-01 controlled failures. Several already fall 
 ---
 
 ## T-013: Ingestion status, errors listing, and retry
+**Status:** ✅ completed — PR #25 merged 2026-05-17 (commit `81a88dd`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-011b
@@ -399,6 +403,7 @@ The remaining ingestion endpoints: `GET /ingestions/{id}`, `GET /ingestions/{id}
 ---
 
 ## T-014: Catalog publish simulation
+**Status:** ✅ completed — PR #26 merged 2026-05-17 (commit `cebece7`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-010
