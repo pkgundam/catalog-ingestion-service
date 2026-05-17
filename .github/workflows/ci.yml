@@ -57,6 +57,12 @@ jobs:
   secrets-scan:
     name: gitleaks
     runs-on: ubuntu-latest
+    # gitleaks-action lists PR commits via the GitHub REST API to scan only the
+    # PR diff. The default GITHUB_TOKEN doesn't grant pull-requests:read, so the
+    # action 403s on /repos/.../pulls/N/commits. Grant the minimum it needs.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
