@@ -9,5 +9,7 @@ package com.aisre.catalog.common.errors;
 public enum ErrorCode {
   VALIDATION_FAILED,
   INTERNAL_ERROR,
-  DUPLICATE_SUPPLIER_CODE
+  DUPLICATE_SUPPLIER_CODE,
+  SUPPLIER_NOT_FOUND,
+  MAPPING_NOT_FOUND
 }
