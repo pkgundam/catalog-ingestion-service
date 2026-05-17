@@ -140,6 +140,7 @@ Implement the PRD-12 service catalog loader. Read `config/service-catalog.yaml` 
 ---
 
 ## T-006: FileStorage abstraction + LocalFileStorage
+**Status:** ✅ completed — PR #11 merged 2026-05-17 (commit `669724e`) by pkgundam · started 19:37 UTC, ended 19:46 UTC (9m)
 **Stack:** catalog-ingestion-service
 **Size:** S
 **Depends on:** T-001
@@ -156,9 +157,9 @@ Define the `FileStorage` interface and ship the local-filesystem implementation.
 - Azure Blob impl (deferred milestone).
 
 **Acceptance criteria:**
-- [ ] Storing then reading a stream returns identical bytes.
-- [ ] `read` of an unknown key throws a typed `FileNotFoundInStorageException`.
-- [ ] Directory is auto-created on first store call.
+- [x] Storing then reading a stream returns identical bytes.
+- [x] `read` of an unknown key throws a typed `FileNotFoundInStorageException`.
+- [x] Directory is auto-created on first store call.
 
 ---
 
