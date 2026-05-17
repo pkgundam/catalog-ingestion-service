@@ -1,6 +1,5 @@
 package com.aisre.catalog.common.catalog;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
 /**
@@ -8,10 +7,11 @@ import java.util.List;
  * loader fails application startup if any required field is missing — null values here are not a
  * valid runtime state; the entries are validated once at boot.
  *
- * <p>Unknown YAML keys are ignored so the catalog schema can grow (e.g., add Backstage-only fields)
- * without breaking older runtimes.
+ * <p>The shared {@code YAML_MAPPER} in {@link ServiceCatalog} is configured to ignore unknown
+ * properties so the catalog schema can grow (e.g., add Backstage-only fields) without breaking
+ * older runtimes; per-record {@code @JsonIgnoreProperties} annotations are intentionally omitted to
+ * keep the policy centralised.
  */
-@JsonIgnoreProperties(ignoreUnknown = true)
 public record CatalogEntry(
     String displayName,
     String domain,
@@ -26,7 +26,6 @@ public record CatalogEntry(
     Runtime runtime,
     AllowedActions allowedActions) {
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
   public record Azure(
       String resourceGroup,
       String aksCluster,
@@ -34,14 +33,11 @@ public record CatalogEntry(
       String appInsightsName,
       String logAnalyticsWorkspace) {}
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
   public record Runtime(
       String language, String framework, String containerImage, String deploymentName) {}
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
   public record AllowedActions(AiSre aiSre) {}
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
   public record AiSre(
       boolean diagnose, boolean createPullRequest, boolean autoMerge, boolean deploy) {}
 }

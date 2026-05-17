@@ -1,6 +1,9 @@
 package com.aisre.catalog.common.catalog;
 
+import com.aisre.catalog.common.logging.LogFields;
+import com.aisre.catalog.common.logging.StructuredLogger;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import jakarta.annotation.PostConstruct;
@@ -8,7 +11,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -29,7 +31,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class ServiceCatalog {
 
-  private static final ObjectMapper YAML_MAPPER = new ObjectMapper(new YAMLFactory());
+  private static final ObjectMapper YAML_MAPPER =
+      new ObjectMapper(new YAMLFactory())
+          .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+  private static final StructuredLogger LOG = StructuredLogger.forClass(ServiceCatalog.class);
 
   private final ResourceLoader resourceLoader;
   private final String catalogLocation;
@@ -63,6 +69,15 @@ public class ServiceCatalog {
     }
     root.services().forEach(ServiceCatalog::validateEntry);
     this.entries = Map.copyOf(root.services());
+    LOG.info(
+        "service-catalog.loaded",
+        Map.of(
+            LogFields.OPERATION,
+            "service-catalog",
+            "catalogLocation",
+            catalogLocation,
+            "entryCount",
+            String.valueOf(entries.size())));
   }
 
   /** Returns the catalog entry for {@code serviceId}, or empty if no such entry exists. */
@@ -117,9 +132,6 @@ public class ServiceCatalog {
   }
 
   private static void requireObject(String serviceId, String path, Object value) {
-    Objects.requireNonNull(
-        value,
-        () -> "Service catalog entry `" + serviceId + "` is missing required field `" + path + "`");
     if (value == null) {
       throw new IllegalStateException(
           "Service catalog entry `" + serviceId + "` is missing required field `" + path + "`");

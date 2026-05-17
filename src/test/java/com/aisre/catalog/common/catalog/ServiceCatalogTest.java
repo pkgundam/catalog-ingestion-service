@@ -88,6 +88,45 @@ class ServiceCatalogTest {
   }
 
   @Test
+  void missingTopLevelObjectFailsWithIllegalStateException(@TempDir Path tmp) throws IOException {
+    Path yaml = tmp.resolve("no-azure.yaml");
+    Files.writeString(
+        yaml,
+        """
+        services:
+          broken-service:
+            displayName: "Broken"
+            domain: "merchandising"
+            environment: "demo"
+            repo: "github.com/x/y"
+            defaultBranch: "main"
+            team: "platform"
+            slackChannel: "#x"
+            jiraProject: "X"
+            owners:
+              - "owner@example.com"
+            # azure block omitted entirely
+            runtime:
+              language: "java"
+              framework: "spring-boot"
+              containerImage: "acr/x"
+            allowedActions:
+              aiSre:
+                diagnose: true
+                createPullRequest: false
+                autoMerge: false
+                deploy: false
+        """);
+
+    ServiceCatalog catalog = new ServiceCatalog(new DefaultResourceLoader(), "file:" + yaml);
+
+    assertThatThrownBy(catalog::loadAndValidate)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("broken-service")
+        .hasMessageContaining("azure");
+  }
+
+  @Test
   void missingCatalogFileFailsStartup(@TempDir Path tmp) {
     ServiceCatalog catalog =
         new ServiceCatalog(
