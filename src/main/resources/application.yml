@@ -25,6 +25,10 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+storage:
+  local:
+    dir: ./data/uploads
+
 info:
   app:
     version: "@project.version@"
