@@ -13,7 +13,7 @@ public interface MappingVersionRepository extends JpaRepository<MappingVersion, 
 
   Optional<MappingVersion> findByMappingIdAndActiveTrue(Long mappingId);
 
-  @Modifying
+  @Modifying(clearAutomatically = true)
   @Query(
       "UPDATE MappingVersion v SET v.active = false WHERE v.mappingId = :mappingId AND v.active ="
           + " true")
