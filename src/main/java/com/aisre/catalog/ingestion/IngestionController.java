@@ -30,10 +30,12 @@ public class IngestionController {
   public IngestionResponse create(
       @RequestParam("file") MultipartFile file,
       @RequestParam("supplierId") Long supplierId,
-      @RequestParam("mappingId") Long mappingId)
+      @RequestParam("mappingId") Long mappingId,
+      @RequestParam(value = "simulate", required = false) String simulate)
       throws IOException {
     String correlationId = MDC.get(LogFields.CORRELATION_ID);
-    IngestionResponse response = service.create(file, supplierId, mappingId, correlationId);
+    IngestionResponse response =
+        service.create(file, supplierId, mappingId, correlationId, simulate);
     worker.run(response.id());
     return response;
   }
