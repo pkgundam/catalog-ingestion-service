@@ -38,6 +38,7 @@ Initialize the Gradle Kotlin DSL project with Spring Boot 3.3, Java 21 toolchain
 ---
 
 ## T-002: Postgres + Flyway + Testcontainers baseline
+**Status:** ✅ completed — PR #3 merged 2026-05-17 (commit `220c7ac`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-001
@@ -56,9 +57,9 @@ Provision local Postgres via docker-compose, wire JPA + Flyway with a baseline m
 - Any entity tables (those land with their features).
 
 **Acceptance criteria:**
-- [ ] `docker compose up -d` brings up Postgres reachable on 5432.
-- [ ] `./gradlew test` runs the integration test green against Testcontainers.
-- [ ] `./gradlew test -PskipIntegration` skips integration tests and still passes.
+- [x] `docker compose up -d` brings up Postgres reachable on 5432.
+- [x] `./gradlew test` runs the integration test green against Testcontainers.
+- [x] `./gradlew test -PskipIntegration` skips integration tests and still passes.
 
 ---
 
