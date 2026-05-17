@@ -6,13 +6,6 @@ spring:
       enabled: true
   profiles:
     active: local
-  # Temporary: T-001 boots standalone (no DB). T-002 removes these exclusions
-  # and provides the real datasource via application-local.yml.
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
-      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
 
 server:
   port: 8080

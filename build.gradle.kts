@@ -65,7 +65,11 @@ springBoot {
 }
 
 tasks.withType<Test> {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		if (project.hasProperty("skipIntegration")) {
+			excludeTags("integration")
+		}
+	}
 	finalizedBy(tasks.jacocoTestReport)
 }
 
