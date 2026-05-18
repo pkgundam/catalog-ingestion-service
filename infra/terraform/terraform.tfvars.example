@@ -1,0 +1,11 @@
+# Copy this file to terraform.tfvars and fill in the values.
+# NEVER commit terraform.tfvars — it contains secrets and subscription IDs.
+
+subscription_id = "<your-azure-subscription-id>"
+
+# GitHub OIDC — must match your GitHub org / repo exactly
+github_org  = "<your-github-org-or-username>"
+github_repo = "catalog-ingestion-service"
+
+# PostgreSQL admin password (will be stored in Key Vault after first apply)
+postgres_admin_password = "<choose-a-strong-password>"

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-ingestion-service
+  namespace: aisre-demo
+  labels:
+    app: catalog-ingestion-service
+spec:
+  selector:
+    app: catalog-ingestion-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  type: ClusterIP

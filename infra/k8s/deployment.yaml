@@ -1,0 +1,97 @@
+# Replace ${ACR_LOGIN_SERVER} and ${IMAGE_TAG} before applying.
+# ACR_LOGIN_SERVER = `terraform output -raw acr_login_server`
+# IMAGE_TAG        = git SHA of the image built and pushed by CI
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-ingestion-service
+  namespace: aisre-demo
+  labels:
+    app: catalog-ingestion-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catalog-ingestion-service
+  template:
+    metadata:
+      labels:
+        app: catalog-ingestion-service
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: catalog-ingestion-service
+
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: aisre-secrets
+
+      containers:
+        - name: app
+          image: ${ACR_LOGIN_SERVER}/catalog-ingestion-service:${IMAGE_TAG}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+
+          resources:
+            requests:
+              cpu: "1"
+              memory: "2Gi"
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /mnt/secrets-store
+              readOnly: true
+
+          env:
+            # App Insights Java agent attached at runtime — no SDK in source.
+            - name: JAVA_TOOL_OPTIONS
+              value: "-javaagent:/app/applicationinsights-agent.jar"
+            - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: aisre-secrets
+                  key: applicationinsights-connection-string
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aisre-secrets
+                  key: spring-datasource-url
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: aisre-secrets
+                  key: spring-datasource-username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: aisre-secrets
+                  key: spring-datasource-password
+            # Azure Blob — Workload Identity provides access; only account name needed.
+            - name: AZURE_STORAGE_ACCOUNT_NAME
+              value: "${STORAGE_ACCOUNT_NAME}"
+            # Gate simulate flags so casual visitors can't trigger controlled failures.
+            - name: POC_MODE
+              value: "true"
+
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
