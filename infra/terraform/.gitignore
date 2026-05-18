@@ -1,0 +1,14 @@
+# Never commit actual variable values — they contain secrets and subscription IDs.
+terraform.tfvars
+
+# Terraform state and local working files
+*.tfstate
+*.tfstate.backup
+.terraform/
+.terraform.lock.hcl
+tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
