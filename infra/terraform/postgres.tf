@@ -28,15 +28,18 @@ resource "azurerm_postgresql_flexible_server_configuration" "azure_extensions" {
   value     = "pg_trgm"
 }
 
-# Allow Container Apps to connect. Container Apps environment has a single
-# static outbound IP — pin the firewall rule to it. The "allow-azure-services"
-# rule (0.0.0.0/0.0.0.0) is too broad and unreliable for Container Apps
-# outbound traffic in northeurope.
-resource "azurerm_postgresql_flexible_server_firewall_rule" "allow_container_apps" {
-  name             = "allow-container-apps"
+# Allow Container Apps to connect. Container Apps environment without VNet
+# integration uses a pool of outbound IPs that we can't pin — the env's
+# `static_ip_address` is the *ingress* IP, not outbound. The 0.0.0.0/0.0.0.0
+# rule is Azure's special "allow any Azure-hosted service" toggle and is the
+# only reliable option for non-VNet-integrated Container Apps reaching
+# Flexible Server. Lock this down before production via VNet integration +
+# private endpoint.
+resource "azurerm_postgresql_flexible_server_firewall_rule" "allow_azure_services" {
+  name             = "allow-azure-services"
   server_id        = azurerm_postgresql_flexible_server.postgres.id
-  start_ip_address = azurerm_container_app_environment.cae.static_ip_address
-  end_ip_address   = azurerm_container_app_environment.cae.static_ip_address
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
 }
 
 # Store the JDBC URL and credentials in Key Vault so the Container App
