@@ -1,4 +1,3 @@
-# 4-char random suffix keeps globally-unique names short and collision-free.
 resource "random_string" "suffix" {
   length  = 4
   upper   = false
@@ -8,20 +7,16 @@ resource "random_string" "suffix" {
 locals {
   suffix = random_string.suffix.result
 
-  # Resource names
   rg_name              = var.resource_group_name
-  vnet_name            = "aisre-vnet-${local.suffix}"
-  aks_name             = "aisre-aks-${local.suffix}"
   acr_name             = "aisreacr${local.suffix}"
-  appgw_name           = "aisre-appgw-${local.suffix}"
-  appgw_pip_name       = "aisre-appgw-pip-${local.suffix}"
+  ca_env_name          = "aisre-cae-${local.suffix}"
+  ca_app_name          = "catalog-ingestion-service"
   postgres_server_name = "aisre-pg-${local.suffix}"
   storage_account_name = "aisreblob${local.suffix}"
   keyvault_name        = "aisre-kv-${local.suffix}"
   law_name             = "aisre-law-${local.suffix}"
   appinsights_name     = "aisre-ai-${local.suffix}"
-  nat_pip_name         = "aisre-nat-pip-${local.suffix}"
-  nat_gw_name          = "aisre-nat-${local.suffix}"
+  catalog_wi_name      = "aisre-catalog-wi-${local.suffix}"
 
   tags = {
     project     = var.project
@@ -35,3 +30,5 @@ resource "azurerm_resource_group" "rg" {
   location = var.location
   tags     = local.tags
 }
+
+data "azurerm_client_config" "current" {}

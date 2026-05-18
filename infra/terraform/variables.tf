@@ -6,7 +6,7 @@ variable "subscription_id" {
 variable "location" {
   description = "Azure region for all resources."
   type        = string
-  default     = "eastus"
+  default     = "northeurope"
 }
 
 variable "resource_group_name" {
@@ -27,70 +27,6 @@ variable "project" {
   default     = "ai-sre"
 }
 
-# ─── Networking ───────────────────────────────────────────────────────────────
-
-variable "vnet_address_space" {
-  description = "Address space for the VNet."
-  type        = list(string)
-  default     = ["10.0.0.0/16"]
-}
-
-variable "snet_appgw_prefix" {
-  description = "CIDR for Application Gateway dedicated subnet."
-  type        = string
-  default     = "10.0.0.0/24"
-}
-
-variable "snet_aks_nodes_prefix" {
-  description = "CIDR for AKS node VMs."
-  type        = string
-  default     = "10.0.1.0/24"
-}
-
-variable "snet_aks_pods_prefix" {
-  description = "CIDR for AKS pod overlay (Azure CNI overlay)."
-  type        = string
-  default     = "10.0.2.0/22"
-}
-
-# ─── AKS ──────────────────────────────────────────────────────────────────────
-
-variable "aks_kubernetes_version" {
-  description = "Kubernetes version for the AKS cluster (e.g. '1.30')."
-  type        = string
-  default     = "1.30"
-}
-
-variable "aks_node_count" {
-  description = "Initial node count for the system node pool."
-  type        = number
-  default     = 2
-}
-
-variable "aks_node_min_count" {
-  description = "Minimum node count for cluster autoscaler."
-  type        = number
-  default     = 2
-}
-
-variable "aks_node_max_count" {
-  description = "Maximum node count for cluster autoscaler."
-  type        = number
-  default     = 4
-}
-
-variable "aks_node_vm_size" {
-  description = "VM size for AKS nodes."
-  type        = string
-  default     = "Standard_D2s_v3"
-}
-
-variable "aks_namespace" {
-  description = "Kubernetes namespace that hosts the catalog-ingestion-service."
-  type        = string
-  default     = "aisre-demo"
-}
-
 # ─── PostgreSQL ───────────────────────────────────────────────────────────────
 
 variable "postgres_admin_login" {
@@ -109,6 +45,26 @@ variable "postgres_db_name" {
   description = "Name of the application database."
   type        = string
   default     = "catalog"
+}
+
+# ─── Container App ────────────────────────────────────────────────────────────
+
+variable "container_image" {
+  description = "Initial container image to deploy. CI will update this on each merge."
+  type        = string
+  default     = "mcr.microsoft.com/k8se/quickstart:latest"
+}
+
+variable "container_min_replicas" {
+  description = "Minimum container replicas (0 = scale to zero)."
+  type        = number
+  default     = 0
+}
+
+variable "container_max_replicas" {
+  description = "Maximum container replicas."
+  type        = number
+  default     = 3
 }
 
 # ─── GitHub Actions OIDC ──────────────────────────────────────────────────────

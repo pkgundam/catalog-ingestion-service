@@ -7,9 +7,9 @@ resource "azurerm_container_registry" "acr" {
   tags                = local.tags
 }
 
-# AKS kubelet identity pulls images from ACR.
-resource "azurerm_role_assignment" "aks_acr_pull" {
+# Container App's managed identity pulls images from ACR.
+resource "azurerm_role_assignment" "catalog_acr_pull" {
   scope                = azurerm_container_registry.acr.id
   role_definition_name = "AcrPull"
-  principal_id         = azurerm_kubernetes_cluster.aks.kubelet_identity[0].object_id
+  principal_id         = azurerm_user_assigned_identity.catalog_wi.principal_id
 }

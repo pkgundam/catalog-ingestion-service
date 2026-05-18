@@ -3,46 +3,34 @@ output "resource_group_name" {
   value       = azurerm_resource_group.rg.name
 }
 
-output "aks_cluster_name" {
-  description = "AKS cluster name — use with `az aks get-credentials`."
-  value       = azurerm_kubernetes_cluster.aks.name
+output "container_app_fqdn" {
+  description = "Public HTTPS FQDN for the Container App — share this as the demo URL."
+  value       = "https://${azurerm_container_app.app.latest_revision_fqdn}"
+}
+
+output "container_app_name" {
+  description = "Container App name — used by CI to update the image."
+  value       = azurerm_container_app.app.name
 }
 
 output "acr_login_server" {
-  description = "ACR login server URL — used as the image registry in k8s manifests."
+  description = "ACR login server URL — used as the image registry."
   value       = azurerm_container_registry.acr.login_server
-}
-
-output "app_gateway_fqdn" {
-  description = "Public FQDN for the Application Gateway — share this as the demo URL."
-  value       = azurerm_public_ip.appgw.fqdn
 }
 
 output "postgres_fqdn" {
   description = "PostgreSQL Flexible Server FQDN."
   value       = azurerm_postgresql_flexible_server.postgres.fqdn
-  sensitive   = false
 }
 
 output "keyvault_name" {
-  description = "Key Vault name — referenced in SecretProviderClass."
+  description = "Key Vault name."
   value       = azurerm_key_vault.kv.name
 }
 
-output "keyvault_tenant_id" {
-  description = "Tenant ID for the Key Vault — referenced in SecretProviderClass."
-  value       = data.azurerm_client_config.current.tenant_id
-}
-
-output "catalog_workload_identity_client_id" {
-  description = "Client ID of the User-Assigned Managed Identity for the catalog service account."
-  value       = azurerm_user_assigned_identity.catalog_wi.client_id
-}
-
-output "appinsights_instrumentation_key" {
-  description = "App Insights instrumentation key (prefer connection string for new SDKs)."
-  value       = azurerm_application_insights.ai.instrumentation_key
-  sensitive   = true
+output "storage_account_name" {
+  description = "Blob Storage account name."
+  value       = azurerm_storage_account.blob.name
 }
 
 output "github_actions_client_id" {
@@ -58,9 +46,4 @@ output "github_actions_tenant_id" {
 output "github_actions_subscription_id" {
   description = "Azure subscription ID — set as AZURE_SUBSCRIPTION_ID in GitHub Actions."
   value       = var.subscription_id
-}
-
-output "storage_account_name" {
-  description = "Blob Storage account name — used as AZURE_STORAGE_ACCOUNT_NAME in the deployment."
-  value       = azurerm_storage_account.blob.name
 }

@@ -14,7 +14,7 @@ resource "azurerm_storage_container" "uploads" {
   container_access_type = "private"
 }
 
-# Workload Identity gets Storage Blob Data Contributor — no connection string needed.
+# Managed identity reads/writes blobs without a connection string.
 resource "azurerm_role_assignment" "catalog_blob_contrib" {
   scope                = azurerm_storage_account.blob.id
   role_definition_name = "Storage Blob Data Contributor"

@@ -38,7 +38,7 @@ dependencies {
 	implementation("org.flywaydb:flyway-database-postgresql")
 	runtimeOnly("org.postgresql:postgresql")
 
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0")
+	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.13")
 	implementation("net.logstash.logback:logstash-logback-encoder:7.4")
 	implementation("org.apache.commons:commons-csv:1.11.0")
 	implementation("io.micrometer:micrometer-registry-prometheus")
