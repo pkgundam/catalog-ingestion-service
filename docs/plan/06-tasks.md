@@ -504,3 +504,26 @@ User-facing `README.md`: prerequisites, `docker compose up`, `./gradlew bootRun`
 - [ ] Every controlled failure has a documented one-line trigger.
 - [ ] OpenAPI section accurately points at the running spec endpoints and Swagger UI loads without errors.
 - [ ] Required Secrets section names `NVD_API_KEY` and links to the dependency-check gate.
+
+---
+
+## T-018: Terraform IaC + deploy to Azure Container Apps
+**Status:** ✅ completed — PR #29 merged 2026-05-18 (commit `989f22b`) by pkgundam
+**Stack:** catalog-ingestion-service
+**Size:** L
+**Depends on:** docs/plan/08-infrastructure.md
+**Description:**
+Terraform IaC under `infra/terraform/` provisioning a working Azure demo environment: resource group, Container Apps environment + app, PostgreSQL Flexible Server (B2s in northeurope), Blob Storage, ACR, Key Vault, Log Analytics, App Insights, GitHub Actions OIDC federation. Plus `infra/scripts/deploy.sh` for build + push + roll out, and a `Dockerfile` (replaced Paketo buildpacks for clean cross-arch builds on Apple Silicon).
+
+**Notable scope shifts during build:**
+- Switched from AKS (per `08-infrastructure.md`) to Azure Container Apps mid-stream — AKS ran into 5+ unrelated Azure quirks (LTS-only K8s versions, pod-CIDR overlap, eventual-consistency 404s from azurerm 4.x). Container Apps gave us scale-to-zero, no node management, ~5x faster provisioning, and ~$15–25/week vs ~$91.
+- Region: tried eastus → eastus2 → westus2 → finally **northeurope** (new free-tier subs lock PostgreSQL Flexible Server out of US regions).
+- Bumped `springdoc-openapi` 2.6.0 → 2.8.13 to fix `NoSuchMethodError: ControllerAdviceBean.<init>(Object)` against Spring 6.2 on `/v3/api-docs`.
+
+**Live demo:**
+- `https://catalog-ingestion-service.orangeglacier-ced8b305.northeurope.azurecontainerapps.io`
+
+**Production hardening flagged in code comments:**
+- VNet integration + private endpoint for Postgres (currently using `0.0.0.0` Azure-services rule)
+- WAF on the public ingress (currently default)
+- Manage rotation for the Postgres admin password
