@@ -531,7 +531,7 @@ Terraform IaC under `infra/terraform/` provisioning a working Azure demo environ
 ---
 
 ## T-019: AI-SRE training data — enrich logs + plant code-fixable bugs + trigger script
-**Status:** 🚧 in progress
+**Status:** ✅ completed — PR #30 merged 2026-05-19 (commit `9fdd6ca`) by pkgundam
 **Stack:** catalog-ingestion-service
 **Size:** M
 **Depends on:** T-018 (deployed Azure environment)
