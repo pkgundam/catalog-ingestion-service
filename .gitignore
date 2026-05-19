@@ -53,3 +53,9 @@ build/reports/dependency-check/
 
 # --- Misc ---
 *.log
+
+# --- Local planning docs ---
+# Internal PRDs, plan files, autopilot prompts — kept locally for the planning
+# workflow (pk-dev-plan-*, pk-ops-plan-*) but never pushed to the public repo.
+docs/
+.task-timings.yaml

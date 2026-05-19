@@ -2,7 +2,7 @@
 
 Terraform + Kubernetes manifests for the **demo** environment (Azure East US, single AKS cluster, ~$91/week while running).
 
-Full infrastructure decisions: [docs/plan/08-infrastructure.md](../docs/plan/08-infrastructure.md)
+Terraform configuration for the Azure Container Apps demo environment (northeurope).
 
 ---
 

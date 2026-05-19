@@ -204,7 +204,7 @@ config/
   service-catalog.yaml  # PRD-12 service catalog entry
 ```
 
-Full package and layer conventions: [AGENTS.md](./AGENTS.md) · [docs/plan/03-repo-structure.md](./docs/plan/03-repo-structure.md)
+Full package and layer conventions: [AGENTS.md](./AGENTS.md)
 
 ## Testing
 
@@ -236,5 +236,4 @@ pk-dev-fix-review             # apply review feedback
 pk-dev-ship-task              # merge + update plan
 ```
 
-Full backlog: [docs/plan/06-tasks.md](./docs/plan/06-tasks.md)
-Architecture: [docs/plan/01-architecture.md](./docs/plan/01-architecture.md)
+See [AGENTS.md](./AGENTS.md) for architectural conventions.
