@@ -131,7 +131,42 @@ PUBLISH_JOB=$(curl -sf -X POST "$BASE_URL/catalog/publish?simulate=timeout" | jq
 echo "  publishJobId=$PUBLISH_JOB"
 echo
 
-# ─── 7. Plant-bug: product search with categoryId filter ──────────────────────
+# ─── 7. Plant-bug B: NullPointerException via missing CSV column ──────────────
+# Use a SEPARATE mapping that includes a non-required rule with a transform
+# (brand → trim). When the uploaded CSV omits the brand column entirely,
+# raw=null, value=null (no default), and the buggy guard in MappingEngine.apply
+# only `continue`s for required-and-null. Non-required-and-null falls through
+# to applyTransform("trim", null) → NPE. Real bug, real stack trace, real fix:
+# move the `continue;` back outside the `if (rule.required())` block.
+echo "→ POST /mappings  (NPE-trigger mapping with non-required + transform)"
+NPE_MAPPING=$(curl -sf -X POST "$BASE_URL/mappings" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"supplierId\": $SUPPLIER_ID,
+    \"name\": \"AI-SRE NPE Trigger Mapping\",
+    \"spec\": {
+      \"rules\": [
+        { \"source\": \"sku\",      \"target\": \"productId\", \"required\": true },
+        { \"source\": \"title\",    \"target\": \"name\",       \"required\": true },
+        { \"source\": \"price\",    \"target\": \"price\",      \"required\": true, \"transform\": \"parsePrice\" },
+        { \"source\": \"category\", \"target\": \"categoryId\", \"required\": true, \"transform\": \"lookupCategory\" },
+        { \"source\": \"brand\",    \"target\": \"brand\",      \"required\": false, \"transform\": \"trim\" },
+        { \"source\": \"image\",    \"target\": \"media.primaryImage\" }
+      ],
+      \"allowedCategories\": [\"APPAREL\", \"ELECTRONICS\"]
+    }
+  }")
+NPE_MAPPING_ID=$(echo "$NPE_MAPPING" | jq -r '.id')
+echo "  npeMappingId=$NPE_MAPPING_ID"
+
+echo "→ Upload seed_npe_missing_column.csv against NPE mapping (column \"brand\" absent)"
+NPE_JOB=$(curl -sf -X POST \
+  "$BASE_URL/ingestions?supplierId=$SUPPLIER_ID&mappingId=$NPE_MAPPING_ID" \
+  -F "file=@$REPO_ROOT/config/samples/seed_npe_missing_column.csv" | jq -r '.id')
+echo "  npeJobId=$NPE_JOB  (expect: ingestion.row.exception ERROR logs with NPE stack trace)"
+echo
+
+# ─── 8. Plant-bug A: product search with categoryId filter ────────────────────
 # Wait for the happy-path job to upsert products, then query with a categoryId
 # filter. The buggy ProductRepository.search drops the categoryId clause, so
 # the response contains products from other categories. The AI-SRE agent's job

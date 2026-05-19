@@ -123,7 +123,18 @@ public class IngestionWorker {
         int rowNumber = (int) record.getRecordNumber();
         Map<String, String> row = record.toMap();
 
-        MappingResult result = engine.apply(version.getSpec(), row);
+        MappingResult result;
+        try {
+          result = engine.apply(version.getSpec(), row);
+        } catch (RuntimeException ex) {
+          // Defensive: an unhandled exception from the engine (e.g. NPE in a transform)
+          // would otherwise propagate out of the async task without a structured log
+          // line. Capture it here, record a row-level error, and keep processing the
+          // rest of the file so a single bad row doesn't take down the whole job.
+          logRowException(job, rowNumber, ex);
+          rowErrors.add(buildExceptionError(job.getId(), rowNumber, ex, row));
+          continue;
+        }
         List<MappingResult.MappingError> perRowErrors = new ArrayList<>(result.errors());
 
         if (perRowErrors.isEmpty() && hasImageRule(version.getSpec())) {
@@ -217,6 +228,37 @@ public class IngestionWorker {
     fields.put("rowNumber", String.valueOf(rowNumber));
     fields.put("reason", me.message());
     log.info("validation.failed", fields);
+  }
+
+  /**
+   * Emit a structured ERROR log line (with stack trace) for an unhandled runtime exception thrown
+   * from the mapping engine. Without this, the exception would propagate out of the async task and
+   * the only artifact would be an unstructured Spring async-uncaught log.
+   */
+  private void logRowException(IngestionJob job, int rowNumber, RuntimeException ex) {
+    Map<String, String> fields = new HashMap<>();
+    fields.put(LogFields.INGESTION_ID, String.valueOf(job.getId()));
+    fields.put(LogFields.SUPPLIER_ID, String.valueOf(job.getSupplierId()));
+    fields.put(LogFields.MAPPING_ID, String.valueOf(job.getMappingId()));
+    fields.put(LogFields.MAPPING_VERSION, String.valueOf(job.getMappingVersionId()));
+    fields.put(LogFields.FILE_NAME, job.getFileName());
+    fields.put(LogFields.ERROR_CODE, ErrorCode.INTERNAL_ERROR.name());
+    fields.put("rowNumber", String.valueOf(rowNumber));
+    fields.put("reason", ex.getMessage() == null ? ex.getClass().getName() : ex.getMessage());
+    log.error("ingestion.row.exception", ex, fields);
+  }
+
+  private ValidationError buildExceptionError(
+      Long jobId, int rowNumber, RuntimeException ex, Map<String, String> row) {
+    ValidationError ve = new ValidationError();
+    ve.setIngestionJobId(jobId);
+    ve.setRowNumber(rowNumber);
+    ve.setErrorCode(ErrorCode.INTERNAL_ERROR.name());
+    ve.setFieldPath("");
+    ve.setMessage(
+        ex.getClass().getSimpleName() + ": " + (ex.getMessage() == null ? "" : ex.getMessage()));
+    ve.setRawRow(row);
+    return ve;
   }
 
   private Map<String, String> pushJobContextToMdc(IngestionJob job) {
