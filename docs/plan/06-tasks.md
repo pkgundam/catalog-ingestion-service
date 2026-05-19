@@ -527,3 +527,41 @@ Terraform IaC under `infra/terraform/` provisioning a working Azure demo environ
 - VNet integration + private endpoint for Postgres (currently using `0.0.0.0` Azure-services rule)
 - WAF on the public ingress (currently default)
 - Manage rotation for the Postgres admin password
+
+---
+
+## T-019: AI-SRE training data — enrich logs + plant code-fixable bugs + trigger script
+**Status:** 🚧 in progress
+**Stack:** catalog-ingestion-service
+**Size:** M
+**Depends on:** T-018 (deployed Azure environment)
+**Description:**
+The T-012 failure scenarios (8 controlled `errorCode` paths) are useful for testing operational triage but are all **data-quality failures** — the code is correct; the input is bad. An AI-SRE agent reading these logs would correctly conclude "open a ticket, the supplier sent bad data" — not "fix the code." For the agent's code-fix loop to have something to chew on, we need real bugs in real code paths.
+
+Also: 5 of 8 failure scenarios (the row-validation ones) currently only get persisted to the `validation_error` DB table — they never appear as ERROR log lines. The agent watching Log Analytics would miss them entirely.
+
+Finally: existing logs lack context. `ingestion.completed` and `ingestion.failed` events should consistently carry `supplierId`, `mappingId`, `mappingVersion`, `fileName`, `ingestionId`, `correlationId` so the agent has enough to reason about scope and impact.
+
+**Scope (in):**
+- **Log enrichment** — populate MDC with `supplierId`, `mappingId`, `mappingVersion`, `ingestionId`, `fileName`, `publishJobId`, `correlationId` at the right scopes (IngestionController for the create call, IngestionWorker.run for the async work, PublishWorker.run, controllers in general) so every log line emitted during a request/job inherits the context.
+- **Row-level ERROR logs** — IngestionWorker emits one `validation.failed` ERROR event per row error (in addition to the existing DB persistence), with the full structured payload.
+- **Plant 2 deliberate code-fixable bugs** in real code paths (not behind simulate flags). These are bugs the AI-SRE agent will eventually be tasked with finding and fixing:
+  1. **`ProductRepository.search` drops the `categoryId` filter** — silent wrong-data bug. Search returns products from all categories regardless of the `categoryId` parameter. Detection requires the agent to compare query input against returned results.
+  2. **NPE in `MappingEngine.lookupCategory`** when the category cell is blank — code path that's reachable when a mapping has a `category` rule with `required: false` and a CSV row leaves it empty. Stack trace clearly points to the missing null check.
+- **Mark affected tests `@Disabled` with explanatory comments** so the build stays green but the bugs survive.
+- **`infra/scripts/trigger-failures.sh`** — curl-based, mirrors the Postman walk-through end-to-end: create supplier → create mapping → upload happy-path → upload all 5 failure CSVs → fire `simulate=bogusMappingVersion`, `simulate=unsupportedFormat`, `simulate=timeout` → trigger the 2 new plant-bugs.
+- Update `README.md` Controlled Failures section to mention the 2 new plant-bug scenarios as code-level failures.
+
+**Scope (out):**
+- The AI-SRE agent itself (separate milestone — PRD-03).
+- Auto-fix verification harness for the agent's PRs.
+- Additional plant-bugs (we can add more in T-020+ once the first batch is validated).
+
+**Acceptance criteria:**
+- [ ] Every `ingestion.completed` and `ingestion.failed` log line carries `supplierId`, `mappingId`, `ingestionId`, `fileName`, `correlationId` as MDC fields.
+- [ ] Each row-level validation failure emits one `validation.failed` ERROR log line with `errorCode`, `rowNumber`, `fieldPath`, `ingestionJobId`, `correlationId`.
+- [ ] All 8 existing `errorCode` values + the new `NullPointerException` from the plant-bug appear in `ContainerAppConsoleLogs_CL` queries.
+- [ ] `POST /products/search` with `categoryId=APPAREL` returns products from other categories too (Bug 1 confirmed live).
+- [ ] CSV row with blank category + a non-required category rule triggers an NPE log line (Bug 2 confirmed live).
+- [ ] `infra/scripts/trigger-failures.sh` exits 0 and produces all expected error log events in Azure within 60s.
+- [ ] `./gradlew check` passes (affected tests are explicitly `@Disabled` with `// POC plant-bug — fix lands when AI-SRE agent ships`).

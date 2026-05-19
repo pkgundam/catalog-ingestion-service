@@ -5,7 +5,7 @@ output "resource_group_name" {
 
 output "container_app_fqdn" {
   description = "Public HTTPS FQDN for the Container App — share this as the demo URL."
-  value       = "https://${azurerm_container_app.app.latest_revision_fqdn}"
+  value       = "https://${azurerm_container_app.app.ingress[0].fqdn}"
 }
 
 output "container_app_name" {

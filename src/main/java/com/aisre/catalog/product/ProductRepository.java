@@ -15,8 +15,7 @@ public interface ProductRepository extends JpaRepository<Product, String> {
   @Query(
       "SELECT p FROM Product p WHERE"
           + " (:query IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:query AS string), '%')))"
-          + " AND (:supplierId IS NULL OR p.supplierId = :supplierId)"
-          + " AND (:categoryId IS NULL OR p.categoryId = :categoryId)")
+          + " AND (:supplierId IS NULL OR p.supplierId = :supplierId)")
   Page<Product> search(
       @Param("query") String query,
       @Param("supplierId") Long supplierId,
