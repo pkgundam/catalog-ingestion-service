@@ -40,10 +40,31 @@ public class PublishWorker {
     CatalogPublishJob job = jobRepository.findById(jobId).orElse(null);
     if (job == null) return;
 
+    // Snapshot the prior MDC so we can restore it cleanly on the async thread.
+    String prevCorrelationId = MDC.get(LogFields.CORRELATION_ID);
+    String prevPublishJobId = MDC.get(LogFields.PUBLISH_JOB_ID);
     if (job.getCorrelationId() != null) {
       MDC.put(LogFields.CORRELATION_ID, job.getCorrelationId());
     }
+    MDC.put(LogFields.PUBLISH_JOB_ID, String.valueOf(job.getId()));
 
+    try {
+      runInner(job);
+    } finally {
+      if (prevCorrelationId == null) {
+        MDC.remove(LogFields.CORRELATION_ID);
+      } else {
+        MDC.put(LogFields.CORRELATION_ID, prevCorrelationId);
+      }
+      if (prevPublishJobId == null) {
+        MDC.remove(LogFields.PUBLISH_JOB_ID);
+      } else {
+        MDC.put(LogFields.PUBLISH_JOB_ID, prevPublishJobId);
+      }
+    }
+  }
+
+  private void runInner(CatalogPublishJob job) {
     job.setStatus(CatalogPublishStatus.RUNNING.name());
     job.setStartedAt(Instant.now());
     job = jobRepository.save(job);
@@ -60,7 +81,7 @@ public class PublishWorker {
       int published = 0;
       for (Product ignored : products) {
         if ("timeout".equals(job.getSimulate()) && total > 0 && published >= timeoutAt) {
-          throw new PublishTimeoutException(jobId);
+          throw new PublishTimeoutException(job.getId());
         }
         if (perProductDelayMs > 0) {
           Thread.sleep(perProductDelayMs);

@@ -27,6 +27,13 @@
       <includeMdcKeyName>mappingVersion</includeMdcKeyName>
       <includeMdcKeyName>ingestionId</includeMdcKeyName>
       <includeMdcKeyName>fileName</includeMdcKeyName>
+      <includeMdcKeyName>publishJobId</includeMdcKeyName>
+      <includeMdcKeyName>rowNumber</includeMdcKeyName>
+      <includeMdcKeyName>reason</includeMdcKeyName>
+      <includeMdcKeyName>totalRows</includeMdcKeyName>
+      <includeMdcKeyName>successCount</includeMdcKeyName>
+      <includeMdcKeyName>errorCount</includeMdcKeyName>
+      <includeMdcKeyName>publishedCount</includeMdcKeyName>
       <includeMdcKeyName>httpMethod</includeMdcKeyName>
       <includeMdcKeyName>httpPath</includeMdcKeyName>
       <includeMdcKeyName>httpStatus</includeMdcKeyName>

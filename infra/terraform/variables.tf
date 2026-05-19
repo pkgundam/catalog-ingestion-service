@@ -58,7 +58,7 @@ variable "container_image" {
 variable "container_min_replicas" {
   description = "Minimum container replicas (0 = scale to zero)."
   type        = number
-  default     = 0
+  default     = 1
 }
 
 variable "container_max_replicas" {

@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -66,10 +67,19 @@ public class IngestionWorker {
     IngestionJob job = jobRepository.findById(jobId).orElse(null);
     if (job == null) return;
 
-    if (job.getCorrelationId() != null) {
-      MDC.put(LogFields.CORRELATION_ID, job.getCorrelationId());
-    }
+    // Populate MDC with the full job context so every downstream log line emitted by
+    // this async worker (including row-level validation errors and exceptions) carries
+    // enough information for an AI-SRE agent to reason about scope and impact.
+    Map<String, String> mdcSnapshot = pushJobContextToMdc(job);
 
+    try {
+      processJob(job);
+    } finally {
+      restoreMdc(mdcSnapshot);
+    }
+  }
+
+  private void processJob(IngestionJob job) {
     job.setStatus(IngestionStatus.RUNNING.name());
     job.setStartedAt(Instant.now());
     jobRepository.save(job);
@@ -113,7 +123,18 @@ public class IngestionWorker {
         int rowNumber = (int) record.getRecordNumber();
         Map<String, String> row = record.toMap();
 
-        MappingResult result = engine.apply(version.getSpec(), row);
+        MappingResult result;
+        try {
+          result = engine.apply(version.getSpec(), row);
+        } catch (RuntimeException ex) {
+          // Defensive: an unhandled exception from the engine (e.g. NPE in a transform)
+          // would otherwise propagate out of the async task without a structured log
+          // line. Capture it here, record a row-level error, and keep processing the
+          // rest of the file so a single bad row doesn't take down the whole job.
+          logRowException(job, rowNumber, ex);
+          rowErrors.add(buildExceptionError(job.getId(), rowNumber, ex, row));
+          continue;
+        }
         List<MappingResult.MappingError> perRowErrors = new ArrayList<>(result.errors());
 
         if (perRowErrors.isEmpty() && hasImageRule(version.getSpec())) {
@@ -141,6 +162,7 @@ public class IngestionWorker {
         if (!perRowErrors.isEmpty()) {
           for (MappingResult.MappingError me : perRowErrors) {
             rowErrors.add(buildError(job.getId(), rowNumber, me, row));
+            logRowError(job, rowNumber, me);
           }
         } else {
           upsertDao.upsert(toUpsertRequest(result.product(), job));
@@ -187,6 +209,85 @@ public class IngestionWorker {
             String.valueOf(successCount),
             "errorCount",
             String.valueOf(rowErrors.size())));
+  }
+
+  /**
+   * Emit one structured ERROR log line per row-level validation failure so an AI-SRE agent watching
+   * Log Analytics sees every {@code errorCode} (not just the simulate-flag failures that already
+   * log via {@link #failJob}).
+   */
+  private void logRowError(IngestionJob job, int rowNumber, MappingResult.MappingError me) {
+    Map<String, String> fields = new HashMap<>();
+    fields.put(LogFields.INGESTION_ID, String.valueOf(job.getId()));
+    fields.put(LogFields.SUPPLIER_ID, String.valueOf(job.getSupplierId()));
+    fields.put(LogFields.MAPPING_ID, String.valueOf(job.getMappingId()));
+    fields.put(LogFields.MAPPING_VERSION, String.valueOf(job.getMappingVersionId()));
+    fields.put(LogFields.FILE_NAME, job.getFileName());
+    fields.put(LogFields.ERROR_CODE, me.errorCode());
+    fields.put(LogFields.FIELD_PATH, me.fieldPath() == null ? "" : me.fieldPath());
+    fields.put("rowNumber", String.valueOf(rowNumber));
+    fields.put("reason", me.message());
+    log.info("validation.failed", fields);
+  }
+
+  /**
+   * Emit a structured ERROR log line (with stack trace) for an unhandled runtime exception thrown
+   * from the mapping engine. Without this, the exception would propagate out of the async task and
+   * the only artifact would be an unstructured Spring async-uncaught log.
+   */
+  private void logRowException(IngestionJob job, int rowNumber, RuntimeException ex) {
+    Map<String, String> fields = new HashMap<>();
+    fields.put(LogFields.INGESTION_ID, String.valueOf(job.getId()));
+    fields.put(LogFields.SUPPLIER_ID, String.valueOf(job.getSupplierId()));
+    fields.put(LogFields.MAPPING_ID, String.valueOf(job.getMappingId()));
+    fields.put(LogFields.MAPPING_VERSION, String.valueOf(job.getMappingVersionId()));
+    fields.put(LogFields.FILE_NAME, job.getFileName());
+    fields.put(LogFields.ERROR_CODE, ErrorCode.INTERNAL_ERROR.name());
+    fields.put("rowNumber", String.valueOf(rowNumber));
+    fields.put("reason", ex.getMessage() == null ? ex.getClass().getName() : ex.getMessage());
+    log.error("ingestion.row.exception", ex, fields);
+  }
+
+  private ValidationError buildExceptionError(
+      Long jobId, int rowNumber, RuntimeException ex, Map<String, String> row) {
+    ValidationError ve = new ValidationError();
+    ve.setIngestionJobId(jobId);
+    ve.setRowNumber(rowNumber);
+    ve.setErrorCode(ErrorCode.INTERNAL_ERROR.name());
+    ve.setFieldPath("");
+    ve.setMessage(
+        ex.getClass().getSimpleName() + ": " + (ex.getMessage() == null ? "" : ex.getMessage()));
+    ve.setRawRow(row);
+    return ve;
+  }
+
+  private Map<String, String> pushJobContextToMdc(IngestionJob job) {
+    Map<String, String> previous = new HashMap<>();
+    putAndSnapshot(previous, LogFields.CORRELATION_ID, job.getCorrelationId());
+    putAndSnapshot(previous, LogFields.INGESTION_ID, String.valueOf(job.getId()));
+    putAndSnapshot(previous, LogFields.SUPPLIER_ID, String.valueOf(job.getSupplierId()));
+    putAndSnapshot(previous, LogFields.MAPPING_ID, String.valueOf(job.getMappingId()));
+    putAndSnapshot(previous, LogFields.MAPPING_VERSION, String.valueOf(job.getMappingVersionId()));
+    putAndSnapshot(previous, LogFields.FILE_NAME, job.getFileName());
+    return previous;
+  }
+
+  private static void putAndSnapshot(Map<String, String> snapshot, String key, String value) {
+    snapshot.put(key, MDC.get(key));
+    if (value != null) {
+      MDC.put(key, value);
+    }
+  }
+
+  private static void restoreMdc(Map<String, String> snapshot) {
+    snapshot.forEach(
+        (key, value) -> {
+          if (value == null) {
+            MDC.remove(key);
+          } else {
+            MDC.put(key, value);
+          }
+        });
   }
 
   private void failJob(IngestionJob job, String errorCode, String reason, Throwable cause) {

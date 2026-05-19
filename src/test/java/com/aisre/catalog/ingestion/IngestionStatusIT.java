@@ -135,9 +135,12 @@ class IngestionStatusIT extends AbstractIntegrationTest {
 
   @Test
   void retry_runningJob_returns409() throws Exception {
-    long jobId = uploadCsv("sku,title,price,cat\nSKU-001,Widget,9.99,APPAREL\n");
+    // Wait for the async worker to finish first, otherwise it races with our
+    // explicit setStatus(RUNNING) below and may overwrite it with COMPLETED
+    // by the time the retry endpoint reads the job.
+    long jobId = uploadAndAwait("sku,title,price,cat\nSKU-001,Widget,9.99,APPAREL\n");
 
-    // Force the job to RUNNING state to test the conflict
+    // Now force the (terminal) job back to RUNNING to test the conflict.
     IngestionJob job = jobRepository.findById(jobId).orElseThrow();
     job.setStatus(IngestionStatus.RUNNING.name());
     jobRepository.save(job);
