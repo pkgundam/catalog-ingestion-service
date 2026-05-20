@@ -44,13 +44,18 @@ public class MappingEngine {
         }
       }
 
-      setNested(product, rule.target(), value);
+      if (value != null) {
+        setNested(product, rule.target(), value);
+      }
     }
 
     return new MappingResult(product, errors);
   }
 
   private String applyTransform(String name, String value, MappingSpec spec) {
+    if (value == null) {
+      return null;
+    }
     return switch (name) {
       case "trim" -> value.trim();
       case "lowercase" -> value.toLowerCase(Locale.ROOT);
