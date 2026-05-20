@@ -188,7 +188,22 @@ class MappingEngineTest {
     assertThat(result.product()).containsEntry("productId", "sku-upper");
   }
 
+    @Test
+  void apply_missingTransformOnMissingOptionalField_noMappingNoError() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.opt", "optionalField", false, "trim", null)),
+            null);
+
+    // source missing, transform should be skipped and no error
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).doesNotContainKey("optionalField");
+  }
+
   // --- multiple errors ---
+// --- multiple errors ---
 
   @Test
   void apply_multipleErrors_allReported() {
