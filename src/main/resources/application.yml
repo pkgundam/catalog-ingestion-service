@@ -29,6 +29,13 @@ storage:
   local:
     dir: ./data/uploads
 
+# T-020: AI-SRE demo trigger API gate. False everywhere except the demo Azure
+# environment, where Terraform sets APP_POC_MODE=true on the Container App.
+# When false, DemoController / DemoScenarioRegistry / DemoScenarioExecutor
+# beans are not loaded and /demo/scenarios returns 404.
+app:
+  poc-mode: ${APP_POC_MODE:false}
+
 info:
   app:
     version: "@project.version@"

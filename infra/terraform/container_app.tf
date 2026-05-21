@@ -78,8 +78,11 @@ resource "azurerm_container_app" "app" {
         name  = "AZURE_STORAGE_ACCOUNT_NAME"
         value = azurerm_storage_account.blob.name
       }
+      # T-020: enables the /demo/scenarios trigger API. Bound to Spring's
+      # `app.poc-mode` via relaxed binding in application.yml. Demo env only —
+      # production deployments must leave this unset (false default).
       env {
-        name  = "POC_MODE"
+        name  = "APP_POC_MODE"
         value = "true"
       }
 

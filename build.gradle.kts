@@ -81,6 +81,14 @@ tasks.processResources {
 	from("$rootDir/config") {
 		include("service-catalog.yaml")
 	}
+	// T-020: bundle the demo seed CSVs on the classpath under demo-samples/ so
+	// DemoScenarioExecutor can drive ingestion scenarios without depending on
+	// the repo-root `config/` directory being mounted into the container.
+	// Source of truth stays at config/samples/ for the shell trigger script.
+	from("$rootDir/config/samples") {
+		include("*.csv")
+		into("demo-samples")
+	}
 }
 
 tasks.withType<Test> {
