@@ -13,6 +13,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Single chokepoint that translates exceptions into the {@link ApiErrorResponse} envelope and emits
@@ -72,6 +74,25 @@ public class ApiExceptionHandler {
             correlationId,
             null);
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+  }
+
+  /**
+   * Map "no handler / no static resource for this URL" to 404 instead of letting it fall through to
+   * the catch-all 500. Spring Boot 3.2+ routes unmatched paths through the static resource handler
+   * which throws {@link NoResourceFoundException}; older configurations throw {@link
+   * NoHandlerFoundException}. Both produce the same response so the production-safe "endpoint not
+   * loaded" signal (e.g. demo controller gated behind {@code app.poc-mode}) is honoured by clients.
+   */
+  @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
+  public ResponseEntity<ApiErrorResponse> handleNotFound(Exception ex, HttpServletRequest request) {
+    String correlationId = MDC.get(LogFields.CORRELATION_ID);
+    ApiErrorResponse body =
+        new ApiErrorResponse(
+            "NOT_FOUND",
+            "No handler for " + request.getMethod() + " " + request.getRequestURI(),
+            correlationId,
+            null);
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
   }
 
   @ExceptionHandler(Exception.class)
