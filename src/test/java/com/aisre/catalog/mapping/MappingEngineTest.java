@@ -100,6 +100,19 @@ class MappingEngineTest {
   // --- parsePrice ---
 
   @Test
+  void apply_trim_nullValue_optionalMissing_noError() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.sku", "productId", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsKey("productId");
+  }
+
+  @Test
   void apply_parsePrice_valid_mapsPrice() {
     MappingSpec spec =
         new MappingSpec(
