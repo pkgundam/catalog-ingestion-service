@@ -51,6 +51,9 @@ public class MappingEngine {
   }
 
   private String applyTransform(String name, String value, MappingSpec spec) {
+    if (value == null) {
+      return null;
+    }
     return switch (name) {
       case "trim" -> value.trim();
       case "lowercase" -> value.toLowerCase(Locale.ROOT);
@@ -61,15 +64,23 @@ public class MappingEngine {
   }
 
   private static String parsePrice(String value) {
+    if (value == null || value.isBlank()) {
+      throw new TransformException(PRICE_PARSE_FAILED, "Cannot parse price: '" + value + "'");
+    }
     try {
-      new BigDecimal(value.trim());
-      return value.trim();
+      String trimmed = value.trim();
+      new BigDecimal(trimmed);
+      return trimmed;
     } catch (NumberFormatException e) {
       throw new TransformException(PRICE_PARSE_FAILED, "Cannot parse price: '" + value + "'");
     }
   }
 
   private static String lookupCategory(String value, List<String> allowedCategories) {
+    if (value == null || value.isBlank()) {
+      throw new TransformException(
+          UNKNOWN_CATEGORY, "Category '" + value + "' is not in the allowed list");
+    }
     String upper = value.toUpperCase(Locale.ROOT);
     if (allowedCategories == null || !allowedCategories.contains(upper)) {
       throw new TransformException(
