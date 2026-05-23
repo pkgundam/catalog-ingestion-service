@@ -100,6 +100,20 @@ class MappingEngineTest {
   // --- parsePrice ---
 
   @Test
+  void apply_parsePrice_nullValue_reportsMissingRequiredField() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.cost", "price", true, "parsePrice", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of("vendor.cost", ""));
+
+    assertThat(result.errors()).hasSize(1);
+    assertThat(result.errors().get(0).errorCode()).isEqualTo(MappingEngine.MISSING_REQUIRED_FIELD);
+    assertThat(result.errors().get(0).fieldPath()).isEqualTo("price");
+  }
+
+  @Test
   void apply_parsePrice_valid_mapsPrice() {
     MappingSpec spec =
         new MappingSpec(
