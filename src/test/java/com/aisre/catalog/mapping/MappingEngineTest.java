@@ -2,6 +2,7 @@ package com.aisre.catalog.mapping;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Disabled;
@@ -95,6 +96,22 @@ class MappingEngineTest {
     assertThat(result.errors()).hasSize(1);
     assertThat(result.errors().get(0).errorCode()).isEqualTo(MappingEngine.MISSING_REQUIRED_FIELD);
     assertThat(result.errors().get(0).fieldPath()).isEqualTo("productId");
+  }
+
+  @Test
+  void apply_trim_optionalNullValue_skipsTransform() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.sku", "productId", false, "trim", null)),
+            null);
+
+    Map<String, String> row = new HashMap<>();
+    row.put("vendor.sku", null);
+
+    MappingResult result = engine.apply(spec, row);
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", null);
   }
 
   // --- parsePrice ---
