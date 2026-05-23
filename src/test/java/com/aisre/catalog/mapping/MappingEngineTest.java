@@ -97,6 +97,19 @@ class MappingEngineTest {
     assertThat(result.errors().get(0).fieldPath()).isEqualTo("productId");
   }
 
+  @Test
+  void apply_trim_withNullOptionalValue_noError() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.sku", "productId", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", null);
+  }
+
   // --- parsePrice ---
 
   @Test
