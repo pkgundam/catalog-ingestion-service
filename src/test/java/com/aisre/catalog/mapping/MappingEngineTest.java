@@ -97,6 +97,22 @@ class MappingEngineTest {
     assertThat(result.errors().get(0).fieldPath()).isEqualTo("productId");
   }
 
+  @Test
+  void apply_trim_nullValue_doesNotThrowAndSkipsOptionalField() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.sku", "productId", false, "trim", null)),
+            null);
+
+    Map<String, String> row = new java.util.HashMap<>();
+    row.put("vendor.sku", null);
+
+    MappingResult result = engine.apply(spec, row);
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).doesNotContainKey("productId");
+  }
+
   // --- parsePrice ---
 
   @Test
