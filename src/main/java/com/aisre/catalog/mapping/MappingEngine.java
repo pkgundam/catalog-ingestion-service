@@ -51,6 +51,10 @@ public class MappingEngine {
   }
 
   private String applyTransform(String name, String value, MappingSpec spec) {
+    if (value == null || value.isBlank()) {
+      return value;
+    }
+
     return switch (name) {
       case "trim" -> value.trim();
       case "lowercase" -> value.toLowerCase(Locale.ROOT);
