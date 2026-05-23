@@ -97,6 +97,21 @@ class MappingEngineTest {
     assertThat(result.errors().get(0).fieldPath()).isEqualTo("productId");
   }
 
+  @Test
+  void apply_optionalFieldWithTransform_missingValue_noErrors() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule("vendor.sku", "productId", true, null, null),
+                new MappingSpec.MappingRule("vendor.sku2", "alternateId", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of("vendor.sku", "SKU-001"));
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", "SKU-001");
+  }
+
   // --- parsePrice ---
 
   @Test
