@@ -206,6 +206,27 @@ class IngestionFailureIT extends AbstractIntegrationTest {
     assertThat(job.getStatus()).isEqualTo(IngestionStatus.FAILED.name());
   }
 
+  @Test
+  void duplicateSku_isSkippedWithoutError() throws Exception {
+    String csv =
+        """
+        sku,title,price,category,image
+        SKU-001,Widget One,19.99,APPAREL,https://img.example.com/1.jpg
+        SKU-001,Widget Dupe,9.99,ELECTRONICS,https://img.example.com/2.jpg
+        """;
+    long jobId = uploadCsv(csv, null);
+    IngestionJob job = awaitCompletion(jobId);
+
+    assertThat(job.getStatus()).isEqualTo(IngestionStatus.COMPLETED.name());
+    assertThat(job.getTotalRows()).isEqualTo(2);
+    assertThat(job.getSuccessCount()).isEqualTo(1);
+    assertThat(job.getErrorCount()).isZero();
+    var errors =
+        errorRepository.findByIngestionJobIdOrderByRowNumberAsc(
+            jobId, org.springframework.data.domain.Pageable.unpaged());
+    assertThat(errors.getContent()).isEmpty();
+  }
+
   private long uploadCsv(String csvContent, String simulate) throws Exception {
     MockMultipartFile file =
         new MockMultipartFile(
