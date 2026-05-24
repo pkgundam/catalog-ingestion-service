@@ -113,6 +113,20 @@ class MappingEngineTest {
   }
 
   @Test
+  void apply_trim_withNullValue_doesNotErrorForOptionalField() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.sku", "productId", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsKey("productId");
+    assertThat(result.product().get("productId")).isNull();
+  }
+
+  @Test
   void apply_parsePrice_invalid_returnsPriceParseError() {
     MappingSpec spec =
         new MappingSpec(
