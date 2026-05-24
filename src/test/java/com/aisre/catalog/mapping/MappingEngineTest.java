@@ -159,6 +159,21 @@ class MappingEngineTest {
     assertThat(result.errors().get(0).fieldPath()).isEqualTo("categoryId");
   }
 
+  @Test
+  void apply_lookupCategory_normalizesAllowedCategories() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule(
+                    "vendor.cat", "categoryId", true, "lookupCategory", null)),
+            List.of(" apparel ", "Electronics"));
+
+    MappingResult result = engine.apply(spec, Map.of("vendor.cat", "APPAREL"));
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("categoryId", "APPAREL");
+  }
+
   // --- trim / lowercase ---
 
   @Test
