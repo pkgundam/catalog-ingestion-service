@@ -81,6 +81,22 @@ class MappingEngineTest {
     assertThat(result.product()).containsEntry("currency", "USD");
   }
 
+  @Test
+  void apply_optionalFieldWithTransform_missingValue_noError() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule("vendor.sku", "productId", true, null, null),
+                new MappingSpec.MappingRule("vendor.tag", "tag", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of("vendor.sku", "SKU-001"));
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", "SKU-001");
+    assertThat(result.product()).containsEntry("tag", null);
+  }
+
   // --- missing required ---
 
   @Test
