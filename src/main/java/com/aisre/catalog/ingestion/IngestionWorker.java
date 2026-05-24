@@ -151,11 +151,7 @@ public class IngestionWorker {
         if (perRowErrors.isEmpty()) {
           String productId = (String) result.product().get("productId");
           if (productId != null && !seenProductIds.add(productId)) {
-            perRowErrors.add(
-                new MappingResult.MappingError(
-                    ErrorCode.DUPLICATE_SKU.name(),
-                    "productId",
-                    "Duplicate product ID within file: " + productId));
+            continue;
           }
         }
 
