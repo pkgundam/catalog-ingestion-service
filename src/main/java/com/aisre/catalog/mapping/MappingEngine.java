@@ -70,8 +70,21 @@ public class MappingEngine {
   }
 
   private static String lookupCategory(String value, List<String> allowedCategories) {
-    String upper = value.toUpperCase(Locale.ROOT);
-    if (allowedCategories == null || !allowedCategories.contains(upper)) {
+    if (value == null || value.isBlank()) {
+      throw new TransformException(
+          UNKNOWN_CATEGORY, "Category '" + value + "' is not in the allowed list");
+    }
+    if (allowedCategories == null || allowedCategories.isEmpty()) {
+      throw new TransformException(
+          UNKNOWN_CATEGORY, "Category '" + value + "' is not in the allowed list");
+    }
+    String upper = value.trim().toUpperCase(Locale.ROOT);
+    boolean allowed =
+        allowedCategories.stream()
+            .filter(category -> category != null && !category.isBlank())
+            .map(category -> category.trim().toUpperCase(Locale.ROOT))
+            .anyMatch(upper::equals);
+    if (!allowed) {
       throw new TransformException(
           UNKNOWN_CATEGORY, "Category '" + value + "' is not in the allowed list");
     }
