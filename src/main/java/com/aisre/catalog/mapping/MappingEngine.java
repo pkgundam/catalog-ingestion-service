@@ -33,6 +33,7 @@ public class MappingEngine {
                   "Required field '" + rule.source() + "' is missing or blank"));
           continue;
         }
+        continue;
       }
 
       if (rule.transform() != null) {
