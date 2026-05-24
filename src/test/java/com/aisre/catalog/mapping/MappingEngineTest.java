@@ -162,6 +162,22 @@ class MappingEngineTest {
   // --- trim / lowercase ---
 
   @Test
+  void apply_trim_allowsNullOptionalValue() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.sku", "productId", false, "trim", null)),
+            null);
+
+    Map<String, String> row = new java.util.HashMap<>();
+    row.put("vendor.sku", null);
+
+    MappingResult result = engine.apply(spec, row);
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", null);
+  }
+
+  @Test
   void apply_trim_removesLeadingTrailingWhitespace() {
     MappingSpec spec =
         new MappingSpec(
