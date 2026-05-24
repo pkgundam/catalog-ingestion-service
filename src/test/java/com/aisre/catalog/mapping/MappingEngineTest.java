@@ -159,6 +159,24 @@ class MappingEngineTest {
     assertThat(result.errors().get(0).fieldPath()).isEqualTo("categoryId");
   }
 
+  @Test
+  void apply_trim_withNullOptionalValue_doesNotError() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule("vendor.sku", "productId", true, null, null),
+                new MappingSpec.MappingRule("vendor.name", "name", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of("vendor.sku", "SKU-001", "vendor.name", ""));
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", "SKU-001");
+    assertThat(result.product()).containsEntry("name", null);
+  }
+
+  // --- trim / lowercase ---
+
   // --- trim / lowercase ---
 
   @Test
