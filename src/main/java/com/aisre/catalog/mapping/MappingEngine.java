@@ -52,24 +52,32 @@ public class MappingEngine {
 
   private String applyTransform(String name, String value, MappingSpec spec) {
     return switch (name) {
-      case "trim" -> value.trim();
-      case "lowercase" -> value.toLowerCase(Locale.ROOT);
-      case "parsePrice" -> parsePrice(value);
-      case "lookupCategory" -> lookupCategory(value, spec.allowedCategories());
+      case "trim" -> value == null ? null : value.trim();
+      case "lowercase" -> value == null ? null : value.toLowerCase(Locale.ROOT);
+      case "parsePrice" -> value == null ? null : parsePrice(value);
+      case "lookupCategory" ->
+          value == null ? null : lookupCategory(value, spec.allowedCategories());
       default -> value;
     };
   }
 
   private static String parsePrice(String value) {
+    if (value == null) {
+      throw new TransformException(PRICE_PARSE_FAILED, "Cannot parse price: 'null'");
+    }
     try {
-      new BigDecimal(value.trim());
-      return value.trim();
+      String trimmed = value.trim();
+      new BigDecimal(trimmed);
+      return trimmed;
     } catch (NumberFormatException e) {
       throw new TransformException(PRICE_PARSE_FAILED, "Cannot parse price: '" + value + "'");
     }
   }
 
   private static String lookupCategory(String value, List<String> allowedCategories) {
+    if (value == null) {
+      throw new TransformException(UNKNOWN_CATEGORY, "Category 'null' is not in the allowed list");
+    }
     String upper = value.toUpperCase(Locale.ROOT);
     if (allowedCategories == null || !allowedCategories.contains(upper)) {
       throw new TransformException(
