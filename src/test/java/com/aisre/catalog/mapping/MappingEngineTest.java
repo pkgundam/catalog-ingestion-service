@@ -67,6 +67,21 @@ class MappingEngineTest {
   }
 
   @Test
+  void apply_transformOnMissingOptionalField_doesNotThrow() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule(
+                    "vendor.description", "description", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("description", null);
+  }
+
+  @Test
   void apply_defaultValue_usedWhenSourceMissing() {
     MappingSpec spec =
         new MappingSpec(
