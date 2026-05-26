@@ -162,6 +162,19 @@ class MappingEngineTest {
   // --- trim / lowercase ---
 
   @Test
+  void apply_trim_nullValue_reportsMissingRequiredField() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.sku", "productId", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", null);
+  }
+
+  @Test
   void apply_trim_removesLeadingTrailingWhitespace() {
     MappingSpec spec =
         new MappingSpec(
