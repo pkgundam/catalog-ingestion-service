@@ -81,6 +81,20 @@ class MappingEngineTest {
     assertThat(result.product()).containsEntry("currency", "USD");
   }
 
+  @Test
+  void apply_transformWithNullValue_optionalField_isIgnored() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule("vendor.nickname", "nickname", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("nickname", null);
+  }
+
   // --- missing required ---
 
   @Test
