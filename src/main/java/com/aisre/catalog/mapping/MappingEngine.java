@@ -52,10 +52,11 @@ public class MappingEngine {
 
   private String applyTransform(String name, String value, MappingSpec spec) {
     return switch (name) {
-      case "trim" -> value.trim();
-      case "lowercase" -> value.toLowerCase(Locale.ROOT);
-      case "parsePrice" -> parsePrice(value);
-      case "lookupCategory" -> lookupCategory(value, spec.allowedCategories());
+      case "trim" -> value == null ? null : value.trim();
+      case "lowercase" -> value == null ? null : value.toLowerCase(Locale.ROOT);
+      case "parsePrice" -> value == null ? null : parsePrice(value);
+      case "lookupCategory" ->
+          value == null ? null : lookupCategory(value, spec.allowedCategories());
       default -> value;
     };
   }

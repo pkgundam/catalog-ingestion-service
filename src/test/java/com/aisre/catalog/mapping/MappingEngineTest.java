@@ -67,6 +67,19 @@ class MappingEngineTest {
   }
 
   @Test
+  void apply_transformWithNullValue_doesNotThrowAndLeavesFieldNull() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.title", "name", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("name", null);
+  }
+
+  @Test
   void apply_defaultValue_usedWhenSourceMissing() {
     MappingSpec spec =
         new MappingSpec(
