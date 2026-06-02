@@ -52,8 +52,8 @@ public class MappingEngine {
 
   private String applyTransform(String name, String value, MappingSpec spec) {
     return switch (name) {
-      case "trim" -> value.trim();
-      case "lowercase" -> value.toLowerCase(Locale.ROOT);
+      case "trim" -> value == null ? null : value.trim();
+      case "lowercase" -> value == null ? null : value.toLowerCase(Locale.ROOT);
       case "parsePrice" -> parsePrice(value);
       case "lookupCategory" -> lookupCategory(value, spec.allowedCategories());
       default -> value;
@@ -61,6 +61,9 @@ public class MappingEngine {
   }
 
   private static String parsePrice(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
     try {
       new BigDecimal(value.trim());
       return value.trim();
@@ -70,6 +73,9 @@ public class MappingEngine {
   }
 
   private static String lookupCategory(String value, List<String> allowedCategories) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
     String upper = value.toUpperCase(Locale.ROOT);
     if (allowedCategories == null || !allowedCategories.contains(upper)) {
       throw new TransformException(
