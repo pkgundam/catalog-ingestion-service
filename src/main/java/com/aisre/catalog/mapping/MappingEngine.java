@@ -31,8 +31,8 @@ public class MappingEngine {
                   MISSING_REQUIRED_FIELD,
                   rule.target(),
                   "Required field '" + rule.source() + "' is missing or blank"));
-          continue;
         }
+        continue;
       }
 
       if (rule.transform() != null) {
@@ -42,6 +42,10 @@ public class MappingEngine {
           errors.add(new MappingResult.MappingError(e.errorCode, rule.target(), e.getMessage()));
           continue;
         }
+      }
+
+      if (value == null || value.isBlank()) {
+        continue;
       }
 
       setNested(product, rule.target(), value);

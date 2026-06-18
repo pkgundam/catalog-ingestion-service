@@ -67,6 +67,22 @@ class MappingEngineTest {
   }
 
   @Test
+  void apply_optionalFieldWithTransform_missingSource_noErrorAndNotSet() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule("vendor.sku", "productId", true, null, null),
+                new MappingSpec.MappingRule("vendor.note", "note", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of("vendor.sku", "SKU-001"));
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", "SKU-001");
+    assertThat(result.product()).doesNotContainKey("note");
+  }
+
+  @Test
   void apply_defaultValue_usedWhenSourceMissing() {
     MappingSpec spec =
         new MappingSpec(
