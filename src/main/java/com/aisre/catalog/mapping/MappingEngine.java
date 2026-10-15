@@ -35,7 +35,7 @@ public class MappingEngine {
         }
       }
 
-      if (rule.transform() != null) {
+      if (rule.transform() != null && value != null) {
         try {
           value = applyTransform(rule.transform(), value, spec);
         } catch (TransformException e) {
@@ -44,7 +44,9 @@ public class MappingEngine {
         }
       }
 
-      setNested(product, rule.target(), value);
+      if (value != null) {
+        setNested(product, rule.target(), value);
+      }
     }
 
     return new MappingResult(product, errors);
