@@ -44,6 +44,10 @@ public class MappingEngine {
         }
       }
 
+      if (value == null) {
+        continue;
+      }
+
       setNested(product, rule.target(), value);
     }
 
@@ -52,7 +56,7 @@ public class MappingEngine {
 
   private String applyTransform(String name, String value, MappingSpec spec) {
     return switch (name) {
-      case "trim" -> value.trim();
+      case "trim" -> value == null ? null : value.trim();
       case "lowercase" -> value.toLowerCase(Locale.ROOT);
       case "parsePrice" -> parsePrice(value);
       case "lookupCategory" -> lookupCategory(value, spec.allowedCategories());
