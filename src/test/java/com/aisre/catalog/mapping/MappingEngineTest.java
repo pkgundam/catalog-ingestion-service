@@ -162,6 +162,22 @@ class MappingEngineTest {
   // --- trim / lowercase ---
 
   @Test
+  void apply_optionalFieldWithTransform_missingValue_skipsTransform() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule("vendor.sku", "productId", true, null, null),
+                new MappingSpec.MappingRule("vendor.notes", "notes", false, "trim", null)),
+            null);
+
+    MappingResult result = engine.apply(spec, Map.of("vendor.sku", "SKU-001"));
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("productId", "SKU-001");
+    assertThat(result.product()).containsEntry("notes", null);
+  }
+
+  @Test
   void apply_trim_removesLeadingTrailingWhitespace() {
     MappingSpec spec =
         new MappingSpec(
