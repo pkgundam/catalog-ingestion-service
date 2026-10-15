@@ -191,7 +191,20 @@ class MappingEngineTest {
   // --- multiple errors ---
 
   @Test
-  void apply_multipleErrors_allReported() {
+  void apply_optionalTransformFieldMissing_noErrorAndNoProductEntry() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(
+                new MappingSpec.MappingRule(
+                    "vendor.desc", "description", false, "lowercase", null)),
+            null);
+    MappingResult result = engine.apply(spec, Map.of());
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).doesNotContainKey("description");
+  }
+
+void apply_multipleErrors_allReported() {
     MappingSpec spec =
         new MappingSpec(
             List.of(
