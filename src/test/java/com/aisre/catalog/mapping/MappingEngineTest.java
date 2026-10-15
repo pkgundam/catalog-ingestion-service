@@ -188,6 +188,22 @@ class MappingEngineTest {
     assertThat(result.product()).containsEntry("productId", "sku-upper");
   }
 
+  @Test
+  void apply_transformWithNullValue_skipsTransformAndMapsNull() {
+    MappingSpec spec =
+        new MappingSpec(
+            List.of(new MappingSpec.MappingRule("vendor.nullfield", "nullTarget", false, "trim", null)),
+            null);
+
+    Map<String, String> row = Map.of(); // source missing, raw null, default null
+
+    MappingResult result = engine.apply(spec, row);
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.product()).containsEntry("nullTarget", null);
+  }
+
+  // --- multiple errors ---
   // --- multiple errors ---
 
   @Test

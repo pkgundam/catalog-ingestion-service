@@ -35,7 +35,7 @@ public class MappingEngine {
         }
       }
 
-      if (rule.transform() != null) {
+      if (rule.transform() != null && value != null) {
         try {
           value = applyTransform(rule.transform(), value, spec);
         } catch (TransformException e) {
